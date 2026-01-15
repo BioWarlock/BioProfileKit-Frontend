@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { RouterLink } from 'vue-router'
+import {RouterLink} from 'vue-router'
 </script>
 
 <template>
@@ -7,11 +7,12 @@ import { RouterLink } from 'vue-router'
     <!-- Hero Section -->
     <section class="hero">
       <h2 class="hero-title">BioProfileKit</h2>
-      <p class="hero-description">
-        BioProfileKit is a specialized bioinformatics tool that enables scientists to analyze large and diverse datasets.
-        Unlike traditional profilers, it offers customized analyses for genomics, proteomics, transcriptomics, and metabolomics,
-        providing sequence analysis and reports on nucleotide or amino acid distribution and abundance.
-        It includes advanced visualizations for pattern and anomaly detection, along with interactive dashboards showing key metrics.
+      <p style=" hyphens: auto; text-align: justify;" class="hero-description">
+        BioProfileKit is a specialized bioinformatics tool that enables scientists to analyze large, diverse datasets.
+        Unlike traditional profilers, it offers customized analyses for genomics, proteomics, transcriptomics, and
+        metabolomics, including sequence analysis and reports on nucleotide or amino acid distribution and abundance.
+        It includes advanced visualizations for pattern and anomaly detection, along with interactive dashboards that
+        display key metrics.
         Designed to be user-friendly, BioProfileKit is accessible to scientists without extensive data science skills.
       </p>
       <div class="cta-buttons">
@@ -26,33 +27,36 @@ import { RouterLink } from 'vue-router'
       <div class="features-grid">
         <div class="feature">
           <h4>Sequence Profiling</h4>
-          <p>Offering specialized support for analyzing DNA, RNA, and protein sequences by computing key metrics such as length,
-            GC content, k-mer frequencies, and amino acid composition.</p>
+          <p style="text-align: justify;">Offering specialized support for analyzing DNA, RNA, and protein sequences by
+            computing key metrics including length, GC content, k-mer frequencies, and amino acid composition.</p>
         </div>
         <div class="feature">
           <h4>Biological Metadata Recognition</h4>
-          <p>Automatically identifies and categorizes biological metadata using controlled vocabularies and ontologies,
-            including taxonomy, organism details, and functional annotations like GO and COG terms.</p>
+          <p style="hyphens: auto;text-align: justify;">Automatically identifies and categorizes biological metadata
+            using controlled vocabularies and ontologies, including taxonomies, organism details, and functional
+            annotations such as GO and COG terms.</p>
         </div>
         <div class="feature">
           <h4>EDA Focus</h4>
-          <p>Emphasizes exploratory data analysis by giving an initial overview of data structure, quality, and composition
-            while flagging potential issues.</p>
+          <p style="hyphens: auto; text-align: justify;">Emphasizes exploratory data analysis by providing an initial
+            overview of the data structure, quality, and composition while flagging potential issues.</p>
         </div>
         <div class="feature">
           <h4>Summaries and Visualization</h4>
-          <p>Combines quantitative summaries with visualizations such as histograms, sequence logos, and heatmaps to quickly
+          <p style="text-align: justify; hyphens: auto;">Combines quantitative summaries with visualizations such as
+            histograms, sequence logos, and heatmaps to quickly
             reveal patterns, outliers, and biologically meaningful trends.</p>
         </div>
         <div class="feature">
           <h4>Interactive Report</h4>
-          <p>Generates an interactive HTML report with dynamic filtering, expandable sections, and linked visual elements
+          <p style="text-align: justify; hyphens: auto;">Generates an interactive HTML report with dynamic filtering,
+            expandable sections, and linked visual elements
             to support efficient exploratory workflows.</p>
         </div>
         <div class="feature">
           <h4>Usability and Accessibility</h4>
-          <p>Offers a user-friendly interface for early-stage data exploration and delivers results in a portable HTML
-            format for easy access and sharing.</p>
+          <p style="text-align: justify; hyphens: auto;">Provides a user-friendly interface for early-stage data
+            exploration and delivers results in a portable HTML format for easy access and sharing.</p>
         </div>
       </div>
     </section>
@@ -131,7 +135,8 @@ import { RouterLink } from 'vue-router'
         <div class="endpoint">
           <span class="method get">GET</span>
           <code>/jobs/{id}/view/{file_path:path}</code>
-          <span class="endpoint-desc">Serve a specific file from a job's output directory for inline browser display</span>
+          <span
+              class="endpoint-desc">Serve a specific file from a job's output directory for inline browser display</span>
         </div>
       </div>
       <div class="api-cta">
