@@ -22,7 +22,7 @@
     - ~~base.css~~
     - ~~main.css~~
     - ~~BioProfileKit-Colorscheme als css~~
-    - Logos, ...
+    - ~~Logos, ...~~
   - /router/: Routing der Seite
     - index.ts: Links anpassen
   - /views/: Einzelne Pages der Website
@@ -32,7 +32,7 @@
     - JobListView: Liste aller Jobs eines Users - TODO
   - /App.vue: Startpunkt der Vue-App
     - Links anpassen
-  - main.ts
+  - ~~main.ts~~
   - ~~env.d.ts~~
 
 
