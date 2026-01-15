@@ -1,3 +1,39 @@
+:root {
+    /* Integration der BioProfileKit Farben aus colorscheme.css */
+    --bpk-blue-deep: #00447B;
+    --bpk-blue-mid: #0F65A0;
+    --bpk-pink-primary: #932263;
+    --bpk-pink-hover: #A83665;
+
+    --vt-c-white: #ffffff;
+    --vt-c-white-soft: #f8f8f8;
+    --vt-c-white-mute: #f2f2f2;
+    --vt-c-black: #181818;
+    --vt-c-black-soft: #222222;
+    --vt-c-indigo: #2c3e50;
+
+    /* Semantische Zuweisung */
+    --color-background: var(--vt-c-white);
+    --color-background-soft: var(--vt-c-white-soft);
+    --color-border: rgba(60, 60, 60, 0.12);
+
+    --color-heading: var(--bpk-blue-deep); /* Titel in Uni-Blau */
+    --color-text: var(--vt-c-indigo);
+
+    /* Primäre Akzentfarbe (statt Vue-Grün nun BPK-Pink) */
+    --color-primary: var(--bpk-pink-primary);
+    --color-primary-hover: var(--bpk-pink-hover);
+}
+
+@media (prefers-color-scheme: dark) {
+    :root {
+        --color-background: var(--vt-c-black);
+        --color-background-soft: var(--vt-c-black-soft);
+        --color-heading: #A9E1FF; /* Hellblau für Darkmode */
+        --color-text: rgba(235, 235, 235, 0.64);
+    }
+}
+
 /* color palette from <https://github.com/vuejs/theme> */
 :root {
     --vt-c-white: #ffffff;

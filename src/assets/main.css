@@ -3,21 +3,20 @@
 #app {
     max-width: 1280px;
     margin: 0 auto;
-    padding: 2rem;
+    padding: 0;
     font-weight: normal;
 }
 
 a,
-.green {
+.brand-color {
     text-decoration: none;
-    color: hsla(160, 100%, 37%, 1);
+    color: var(--color-primary);
     transition: 0.4s;
-    padding: 3px;
 }
 
 @media (hover: hover) {
     a:hover {
-        background-color: hsla(160, 100%, 37%, 0.2);
+        background-color: rgba(147, 34, 99, 0.1);
     }
 }
 

@@ -205,22 +205,22 @@ import { RouterLink } from 'vue-router'
 }
 
 .btn-primary {
-  background: hsla(160, 100%, 37%, 1);
+  background: var(--bpk-pink-primary);
   color: white;
 }
 
 .btn-primary:hover {
-  background: hsla(160, 100%, 32%, 1);
+  background: var(--bpk-pink-hover);
 }
 
 .btn-secondary {
   background: transparent;
-  color: hsla(160, 100%, 37%, 1);
-  border: 1px solid hsla(160, 100%, 37%, 1);
+  color: var(--bpk-blue-mid);
+  border: 1px solid var(--bpk-blue-mid);
 }
 
 .btn-secondary:hover {
-  background: hsla(160, 100%, 37%, 0.1);
+  background: rgba(15, 101, 160, 0.1);
 }
 
 /* Sections */
@@ -310,7 +310,7 @@ import { RouterLink } from 'vue-router'
   flex-shrink: 0;
   width: 36px;
   height: 36px;
-  background: hsla(160, 100%, 37%, 1);
+  background: var(--bpk-blue-deep);
   color: white;
   border-radius: 50%;
   display: flex;
@@ -363,13 +363,13 @@ import { RouterLink } from 'vue-router'
 }
 
 .method.get {
-  background: #e3f2fd;
-  color: #1565c0;
+  background: #E1F5FE;
+  color: var(--bpk-blue-deep);
 }
 
 .method.post {
-  background: #e8f5e9;
-  color: #2e7d32;
+  background: #FCE4EC;
+  color: var(--bpk-pink-primary);
 }
 
 .method.delete {

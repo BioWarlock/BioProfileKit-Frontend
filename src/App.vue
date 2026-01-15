@@ -152,8 +152,9 @@ const closeMobileMenu = () => {
 }
 
 .nav-desktop a.active {
-  background: hsla(160, 100%, 37%, 0.1);
-  color: hsla(160, 100%, 37%, 1);
+  background: rgba(147, 34, 99, 0.1);
+  color: var(--color-primary);
+  font-weight: 600;
 }
 
 /* Header Actions */
@@ -170,7 +171,7 @@ const closeMobileMenu = () => {
   border-radius: 8px;
   border: 1px solid var(--color-border);
   background: var(--color-background-soft);
-  color: var(--color-text);
+  color: var(--color-primary);
   cursor: pointer;
   align-items: center;
   justify-content: center;
@@ -195,7 +196,7 @@ const closeMobileMenu = () => {
 .nav-mobile a:hover,
 .nav-mobile a.active {
   background: var(--color-background-soft);
-  color: hsla(160, 100%, 37%, 1);
+  color: var(--color-primary);
 }
 
 /* Main Content */
