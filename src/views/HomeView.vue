@@ -21,41 +21,38 @@ import { RouterLink } from 'vue-router'
     </section>
 
     <!-- Key Features -->
-    <!-- TODO: Formulierungen -->
     <section id="features" class="section">
       <h3 class="section-title">Key Features</h3>
       <div class="features-grid">
         <div class="feature">
           <h4>Sequence Profiling</h4>
-          <p>BioProfileKit offers specialized support for analyzing biological sequences, such as DNA, RNA, and proteins.
-            It supplies relevant metrics and descriptors, including sequence length, GC content, k-mer frequencies, and amino acid composition.</p>
+          <p>Offering specialized support for analyzing DNA, RNA, and protein sequences by computing key metrics such as length,
+            GC content, k-mer frequencies, and amino acid composition.</p>
         </div>
         <div class="feature">
           <h4>Biological Metadata Recognition</h4>
-          <p>Controlled vocabularies and domain ontologies support the automatic detection and categorization of biological
-            metadata, including organism names, strains, taxonomic identifiers, and annotations such as Gene Ontology (GO)
-            terms or Cluster of Orthologous Groups (COG) categories.</p>
+          <p>Automatically identifies and categorizes biological metadata using controlled vocabularies and ontologies,
+            including taxonomy, organism details, and functional annotations like GO and COG terms.</p>
         </div>
         <div class="feature">
           <h4>EDA Focus</h4>
-          <p>The system emphasizes exploratory data analysis (EDA), offering an initial overview of the data's structure,
-            quality, and composition while highlighting potential issues.</p>
+          <p>Emphasizes exploratory data analysis by giving an initial overview of data structure, quality, and composition
+            while flagging potential issues.</p>
         </div>
         <div class="feature">
           <h4>Summaries and Visualization</h4>
-          <p>Quantitative summaries are enhanced by visual representations such as histograms, bar charts, sequence logos,
-            and heatmaps. These graphics enable users to identify patterns, outliers, and biologically relevant distributions
-            quickly.</p>
+          <p>Combines quantitative summaries with visualizations such as histograms, sequence logos, and heatmaps to quickly
+            reveal patterns, outliers, and biologically meaningful trends.</p>
         </div>
         <div class="feature">
           <h4>Interactive Report</h4>
-          <p>The output is delivered as an interactive HTML report that supports dynamic filtering, data section expansion,
-            and cross-linked visual components. This interactivity improves user engagement and facilitates exploratory workflows.</p>
+          <p>Generates an interactive HTML report with dynamic filtering, expandable sections, and linked visual elements
+            to support efficient exploratory workflows.</p>
         </div>
         <div class="feature">
           <h4>Usability and Accessibility</h4>
-          <p>BioProfileKit offers a user-friendly interface to facilitate early-stage data exploration.
-            It is easily accessible via portable HTML</p>
+          <p>Offers a user-friendly interface for early-stage data exploration and delivers results in a portable HTML
+            format for easy access and sharing.</p>
         </div>
       </div>
     </section>
@@ -100,7 +97,6 @@ import { RouterLink } from 'vue-router'
     </section>
 
     <!-- REST API Section -->
-    <!-- TODO API-Endpunke und Pfade anpassen -->
     <section class="section">
       <h3 class="section-title">REST API</h3>
       <p class="section-intro">
@@ -109,26 +105,37 @@ import { RouterLink } from 'vue-router'
       <div class="api-endpoints">
         <div class="endpoint">
           <span class="method post">POST</span>
-          <code>/api/job/</code>
-          <span class="endpoint-desc">Submit a new annotation job with FASTA data</span>
+          <code>/jobs/</code>
+          <span class="endpoint-desc">Create a new BioProfileKit job</span>
         </div>
         <div class="endpoint">
           <span class="method get">GET</span>
-          <code>/api/job/{'{id}'}</code>
-          <span class="endpoint-desc">Retrieve job status and results</span>
+          <code>/jobs/{id}</code>
+          <span class="endpoint-desc">Retrieve the current status and metadata of a given job</span>
         </div>
         <div class="endpoint">
           <span class="method get">GET</span>
-          <code>/api/jobs/</code>
-          <span class="endpoint-desc">List all annotation jobs</span>
+          <code>/jobs/{id}/download</code>
+          <span class="endpoint-desc">Download all results of a job as a single ZIP file</span>
         </div>
         <div class="endpoint">
-          <span class="method delete">DELETE</span>
-          <code>/api/job/{'{id}'}</code>
-          <span class="endpoint-desc">Delete a job and its results</span>
+          <span class="method get">GET</span>
+          <code>/jobs/{id}/files</code>
+          <span class="endpoint-desc">List all files produced by a given job</span>
+        </div>
+        <div class="endpoint">
+          <span class="method get">GET</span>
+          <code>/jobs/{id}/logs</code>
+          <span class="endpoint-desc">Return the current content of a job's `job.log` file</span>
+        </div>
+        <div class="endpoint">
+          <span class="method get">GET</span>
+          <code>/jobs/{id}/view/{file_path:path}</code>
+          <span class="endpoint-desc">Serve a specific file from a job's output directory for inline browser display</span>
         </div>
       </div>
       <div class="api-cta">
+        <!-- TODO Pfad anpassen -->
         <a href="/api/docs" target="_blank" class="btn btn-secondary">
           View Full API Documentation (Swagger)
         </a>
