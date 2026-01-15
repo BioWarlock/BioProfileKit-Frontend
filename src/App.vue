@@ -112,6 +112,11 @@ const closeMobileMenu = () => {
   border-radius: 6px;
 }
 
+.logo:hover {
+  background-color: transparent !important;
+  color: inherit !important;
+}
+
 .logo-text {
   display: flex;
   flex-direction: column;
