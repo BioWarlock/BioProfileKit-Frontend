@@ -1,0 +1,424 @@
+<script setup lang="ts">
+import { RouterLink } from 'vue-router'
+</script>
+
+<template>
+  <div class="landing">
+    <!-- Hero Section -->
+    <section class="hero">
+      <h2 class="hero-title">BioProfileKit</h2>
+      <p class="hero-description">
+        BioProfileKit is a specialized bioinformatics tool that enables scientists to analyze large and diverse datasets.
+        Unlike traditional profilers, it offers customized analyses for genomics, proteomics, transcriptomics, and metabolomics,
+        providing sequence analysis and reports on nucleotide or amino acid distribution and abundance.
+        It includes advanced visualizations for pattern and anomaly detection, along with interactive dashboards showing key metrics.
+        Designed to be user-friendly, BioProfileKit is accessible to scientists without extensive data science skills.
+      </p>
+      <div class="cta-buttons">
+        <RouterLink to="/submit" class="btn btn-primary">Submit Job</RouterLink>
+        <a href="/api/docs" target="_blank" class="btn btn-secondary">API Documentation</a>
+      </div>
+    </section>
+
+    <!-- Key Features -->
+    <!-- TODO: Formulierungen -->
+    <section id="features" class="section">
+      <h3 class="section-title">Key Features</h3>
+      <div class="features-grid">
+        <div class="feature">
+          <h4>Sequence Profiling</h4>
+          <p>BioProfileKit offers specialized support for analyzing biological sequences, such as DNA, RNA, and proteins.
+            It supplies relevant metrics and descriptors, including sequence length, GC content, k-mer frequencies, and amino acid composition.</p>
+        </div>
+        <div class="feature">
+          <h4>Biological Metadata Recognition</h4>
+          <p>Controlled vocabularies and domain ontologies support the automatic detection and categorization of biological
+            metadata, including organism names, strains, taxonomic identifiers, and annotations such as Gene Ontology (GO)
+            terms or Cluster of Orthologous Groups (COG) categories.</p>
+        </div>
+        <div class="feature">
+          <h4>EDA Focus</h4>
+          <p>The system emphasizes exploratory data analysis (EDA), offering an initial overview of the data's structure,
+            quality, and composition while highlighting potential issues.</p>
+        </div>
+        <div class="feature">
+          <h4>Summaries and Visualization</h4>
+          <p>Quantitative summaries are enhanced by visual representations such as histograms, bar charts, sequence logos,
+            and heatmaps. These graphics enable users to identify patterns, outliers, and biologically relevant distributions
+            quickly.</p>
+        </div>
+        <div class="feature">
+          <h4>Interactive Report</h4>
+          <p>The output is delivered as an interactive HTML report that supports dynamic filtering, data section expansion,
+            and cross-linked visual components. This interactivity improves user engagement and facilitates exploratory workflows.</p>
+        </div>
+        <div class="feature">
+          <h4>Usability and Accessibility</h4>
+          <p>BioProfileKit offers a user-friendly interface to facilitate early-stage data exploration.
+            It is easily accessible via portable HTML</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- How It Works -->
+    <!-- TODO -->
+    <section id="how-it-works" class="section section-alt">
+      <h3 class="section-title">How It Works</h3>
+      <p class="section-intro">
+        Section Intro
+      </p>
+      <div class="workflow">
+        <div class="workflow-step">
+          <div class="step-number">1</div>
+          <div class="step-content">
+            <h4>Step 1</h4>
+            <p>Step 1 Description</p>
+          </div>
+        </div>
+        <div class="workflow-step">
+          <div class="step-number">2</div>
+          <div class="step-content">
+            <h4>Step 2</h4>
+            <p>Step 2 Description</p>
+          </div>
+        </div>
+        <div class="workflow-step">
+          <div class="step-number">3</div>
+          <div class="step-content">
+            <h4>Step 3</h4>
+            <p>Step 3 Description</p>
+          </div>
+        </div>
+        <div class="workflow-step">
+          <div class="step-number">4</div>
+          <div class="step-content">
+            <h4>Step 4</h4>
+            <p>Step 4 Description</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- REST API Section -->
+    <!-- TODO API-Endpunke und Pfade anpassen -->
+    <section class="section">
+      <h3 class="section-title">REST API</h3>
+      <p class="section-intro">
+        Full programmatic access to BioProfileKit through our documented REST API with OpenAPI/Swagger support.
+      </p>
+      <div class="api-endpoints">
+        <div class="endpoint">
+          <span class="method post">POST</span>
+          <code>/api/job/</code>
+          <span class="endpoint-desc">Submit a new annotation job with FASTA data</span>
+        </div>
+        <div class="endpoint">
+          <span class="method get">GET</span>
+          <code>/api/job/{'{id}'}</code>
+          <span class="endpoint-desc">Retrieve job status and results</span>
+        </div>
+        <div class="endpoint">
+          <span class="method get">GET</span>
+          <code>/api/jobs/</code>
+          <span class="endpoint-desc">List all annotation jobs</span>
+        </div>
+        <div class="endpoint">
+          <span class="method delete">DELETE</span>
+          <code>/api/job/{'{id}'}</code>
+          <span class="endpoint-desc">Delete a job and its results</span>
+        </div>
+      </div>
+      <div class="api-cta">
+        <a href="/api/docs" target="_blank" class="btn btn-secondary">
+          View Full API Documentation (Swagger)
+        </a>
+      </div>
+    </section>
+
+    <!-- CTA Section -->
+    <section class="section cta-section">
+      <h3 class="section-title">Start Using BioProfileKit</h3>
+      <p class="section-intro">
+        Accelerate insights with a powerful, at-a-glance analytics snapshot: key metrics, visualizations, and
+        trends deliver immediate clarity, while deep column-level analysis and rich visuals uncover data quality,
+        distributions, and hidden relationships—turning raw data into confident decisions faster.
+      </p>
+      <!-- TODO -->
+      <div class="cta-buttons">
+        <RouterLink to="/submit" class="btn btn-primary">Submit Your First Job</RouterLink>
+        <a href="https://github.com/BioWarlock" class="btn btn-secondary">View on GitHub</a>
+      </div>
+    </section>
+  </div>
+</template>
+
+<style scoped>
+.landing {
+  width: 100%;
+}
+
+/* Hero Section */
+.hero {
+  padding: 3rem 0 2rem;
+  text-align: center;
+}
+
+.hero-title {
+  font-size: 2.25rem;
+  font-weight: 600;
+  line-height: 1.3;
+  margin: 0 0 1.5rem 0;
+  color: var(--color-heading);
+}
+
+.hero-description {
+  font-size: 1.15rem;
+  color: var(--color-text);
+  opacity: 0.8;
+  max-width: 700px;
+  margin: 0 auto 2rem;
+}
+
+.cta-buttons {
+  display: flex;
+  gap: 1rem;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.btn {
+  padding: 0.75rem 1.5rem;
+  font-size: 0.95rem;
+  font-weight: 500;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.3s;
+  text-decoration: none;
+  display: inline-block;
+}
+
+.btn-primary {
+  background: hsla(160, 100%, 37%, 1);
+  color: white;
+}
+
+.btn-primary:hover {
+  background: hsla(160, 100%, 32%, 1);
+}
+
+.btn-secondary {
+  background: transparent;
+  color: hsla(160, 100%, 37%, 1);
+  border: 1px solid hsla(160, 100%, 37%, 1);
+}
+
+.btn-secondary:hover {
+  background: hsla(160, 100%, 37%, 0.1);
+}
+
+/* Sections */
+.section {
+  padding: 3rem 0;
+}
+
+.section-alt {
+  background: var(--color-background-soft);
+  margin: 0 -2rem;
+  padding: 3rem 2rem;
+}
+
+.section-title {
+  font-size: 1.85rem;
+  font-weight: 600;
+  text-align: center;
+  margin: 0 0 1rem 0;
+  color: var(--color-heading);
+}
+
+.section-intro {
+  text-align: center;
+  font-size: 1.05rem;
+  color: var(--color-text);
+  opacity: 0.8;
+  max-width: 700px;
+  margin: 0 auto 2.5rem;
+}
+
+/* Features Grid */
+.features-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 2rem;
+  margin-top: 2.5rem;
+}
+
+.feature {
+  text-align: center;
+  padding: 1.5rem;
+  border-radius: 8px;
+  background: var(--color-background-soft);
+  border: 1px solid var(--color-border);
+  transition: all 0.3s;
+}
+
+.feature:hover {
+  border-color: var(--color-border-hover);
+  transform: translateY(-2px);
+}
+
+.feature-icon {
+  font-size: 2rem;
+  margin-bottom: 1rem;
+}
+
+.feature h4 {
+  font-size: 1.1rem;
+  font-weight: 600;
+  margin: 0 0 0.5rem 0;
+  color: var(--color-heading);
+}
+
+.feature p {
+  color: var(--color-text);
+  opacity: 0.8;
+  margin: 0;
+  line-height: 1.6;
+  font-size: 0.95rem;
+}
+
+/* Workflow */
+.workflow {
+  max-width: 800px;
+  margin: 0 auto;
+}
+
+.workflow-step {
+  display: flex;
+  gap: 1.25rem;
+  margin-bottom: 1.75rem;
+  align-items: flex-start;
+}
+
+.step-number {
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  background: hsla(160, 100%, 37%, 1);
+  color: white;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 600;
+  font-size: 1rem;
+}
+
+.step-content h4 {
+  font-size: 1.05rem;
+  font-weight: 600;
+  margin: 0 0 0.35rem 0;
+  color: var(--color-heading);
+}
+
+.step-content p {
+  color: var(--color-text);
+  opacity: 0.8;
+  margin: 0;
+  line-height: 1.6;
+}
+
+/* API Endpoints */
+.api-endpoints {
+  max-width: 700px;
+  margin: 0 auto 2rem;
+}
+
+.endpoint {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.75rem 1rem;
+  background: var(--color-background-soft);
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  margin-bottom: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.method {
+  padding: 0.25rem 0.5rem;
+  border-radius: 4px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  min-width: 60px;
+  text-align: center;
+}
+
+.method.get {
+  background: #e3f2fd;
+  color: #1565c0;
+}
+
+.method.post {
+  background: #e8f5e9;
+  color: #2e7d32;
+}
+
+.method.delete {
+  background: #ffebee;
+  color: #c62828;
+}
+
+.endpoint code {
+  font-family: 'Monaco', 'Consolas', monospace;
+  font-size: 0.9rem;
+  color: var(--color-heading);
+}
+
+.endpoint-desc {
+  color: var(--color-text);
+  opacity: 0.8;
+  font-size: 0.9rem;
+  margin-left: auto;
+}
+
+.api-cta {
+  text-align: center;
+}
+
+/* CTA Section */
+.cta-section {
+  text-align: center;
+  padding: 4rem 0;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .hero-title {
+    font-size: 1.75rem;
+  }
+
+  .hero-description {
+    font-size: 1rem;
+  }
+
+  .section-title {
+    font-size: 1.5rem;
+  }
+
+  .features-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .endpoint {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.5rem;
+  }
+
+  .endpoint-desc {
+    margin-left: 0;
+  }
+}
+</style>
