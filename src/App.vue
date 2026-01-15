@@ -17,12 +17,11 @@ const closeMobileMenu = () => {
       <div class="header-content">
         <RouterLink to="/" class="logo" @click="closeMobileMenu">
           <div class="logo-image">
-            <!-- TODO: Logo Pfad -->
             <img src="./assets/logo.png" alt="BioProfileKit Logo" class="logo-img" />
           </div>
           <div class="logo-text">
             <h1>BioProfileKit</h1>
-            <span class="tagline">Domain-Specific Automated Data Profiling for Bioinformatics Tabular Data</span>
+            <span class="tagline">Domain-Specific Automated Data Profiling For Bioinformatics Tabular Data</span>
           </div>
         </RouterLink>
 
@@ -108,8 +107,7 @@ const closeMobileMenu = () => {
 }
 
 .logo-img {
-  width: 50px;
-  height: 50px;
+  width: 80px;
   object-fit: contain;
   border-radius: 6px;
 }
