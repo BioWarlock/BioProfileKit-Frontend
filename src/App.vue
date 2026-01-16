@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { RouterLink, RouterView, useRoute } from 'vue-router'
+import auth from './auth'
 
 const route = useRoute()
 const mobileMenuOpen = ref(false)
@@ -8,6 +9,10 @@ const mobileMenuOpen = ref(false)
 const closeMobileMenu = () => {
   mobileMenuOpen.value = false
 }
+
+// Auth Actions
+const handleLogin = () => auth.login()
+const handleLogout = () => auth.logout()
 </script>
 
 <template>
@@ -29,12 +34,26 @@ const closeMobileMenu = () => {
         <!-- TODO: Links -->
         <nav class="nav-desktop">
           <RouterLink to="/" :class="{ active: route.name === 'home' }">Home</RouterLink>
-          <RouterLink to="/submit" :class="{ active: route.name === 'submit' }">Submit Job</RouterLink>
-          <RouterLink to="/jobs" :class="{ active: route.name === 'jobs' }">Jobs</RouterLink>
-          <a href="/api/docs" target="_blank" rel="noopener">API Docs</a>
+
+          <template v-if="auth.state.isAuthenticated">
+            <RouterLink to="/submit" :class="{ active: route.name === 'submit' }">Submit Job</RouterLink>
+            <RouterLink to="/jobs" :class="{ active: route.name === 'jobs' }">Jobs</RouterLink>
+          </template>
+
+          <a href="/api/docs" target="_blank">API Docs</a>
         </nav>
 
         <div class="header-actions">
+          <div v-if="auth.state.isAuthenticated" class="user-menu">
+            <span class="username">
+              👤 {{ auth.state.user?.firstName || auth.state.user?.username || 'User' }}
+            </span>
+            <button @click="handleLogout" class="btn btn-sm btn-outline">Logout</button>
+          </div>
+          <div v-else>
+            <button @click="handleLogin" class="btn btn-sm btn-primary">Login</button>
+          </div>
+
           <!-- Mobile Menu Button -->
           <button @click="mobileMenuOpen = !mobileMenuOpen" class="mobile-menu-btn">
             <svg v-if="!mobileMenuOpen" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -53,10 +72,17 @@ const closeMobileMenu = () => {
       <!-- Mobile Navigation -->
       <!-- TODO: Links -->
       <nav v-if="mobileMenuOpen" class="nav-mobile">
-        <RouterLink to="/" @click="closeMobileMenu" :class="{ active: route.name === 'home' }">Home</RouterLink>
-        <RouterLink to="/submit" @click="closeMobileMenu" :class="{ active: route.name === 'submit' }">Submit Job</RouterLink>
-        <RouterLink to="/jobs" @click="closeMobileMenu" :class="{ active: route.name === 'jobs' }">Jobs</RouterLink>
-        <a href="/api/docs" target="_blank" rel="noopener" @click="closeMobileMenu">API Docs</a>
+        <RouterLink to="/" @click="closeMobileMenu">Home</RouterLink>
+        <template v-if="auth.state.isAuthenticated">
+          <RouterLink to="/submit" @click="closeMobileMenu">Submit Job</RouterLink>
+          <RouterLink to="/jobs" @click="closeMobileMenu">Jobs</RouterLink>
+        </template>
+        <a href="/api/docs" target="_blank">API Docs</a>
+
+        <div class="mobile-auth">
+          <button v-if="auth.state.isAuthenticated" @click="handleLogout" class="btn btn-sm btn-outline full-width">Logout</button>
+          <button v-else @click="handleLogin" class="btn btn-sm btn-primary full-width">Login</button>
+        </div>
       </nav>
     </header>
 
@@ -262,5 +288,51 @@ const closeMobileMenu = () => {
     width: 40px;
     height: 40px;
   }
+}
+
+.user-menu {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.username {
+  font-weight: 500;
+  color: var(--color-heading);
+  font-size: 0.9rem;
+}
+
+.btn-sm {
+  padding: 0.4rem 0.8rem;
+  font-size: 0.85rem;
+}
+
+.btn-outline {
+  background: transparent;
+  border: 1px solid var(--color-primary);
+  color: var(--color-primary);
+}
+
+.btn-outline:hover {
+  background: var(--color-background-soft);
+}
+
+.auth-loading {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 50vh;
+  color: var(--color-text);
+  font-size: 1.2rem;
+}
+
+.mobile-auth {
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px dashed var(--color-border);
+}
+
+.full-width {
+  width: 100%;
 }
 </style>

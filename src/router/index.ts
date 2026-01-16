@@ -1,5 +1,10 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import HomeView from '@/views/HomeView.vue'
+import SubmitJobView from '@/views/SubmitJobView.vue'
+import JobListView from '@/views/JobListView.vue'
+import JobView from '@/views/JobView.vue'
+import auth from '../auth'
+
 
 // TODO: Links anpassen
 const router = createRouter({
@@ -16,25 +21,28 @@ const router = createRouter({
         {
             path: '/submit',
             name: 'submit',
-            component: () => import('@/views/SubmitJobView.vue'),
+            component: () => SubmitJobView,
             meta: {
-                title: 'Submit Job - BioProfileKit'
-            }
-        },
-        {
-            path: '/job/:id',
-            name: 'job',
-            component: () => import('@/views/JobView.vue'),
-            meta: {
-                title: 'Job Details - BioProfileKit'
+                title: 'Submit Job - BioProfileKit',
+                requiresAuth: true
             }
         },
         {
             path: '/jobs',
             name: 'jobs',
-            component: () => import('@/views/JobListView.vue'),
+            component: () => JobListView,
             meta: {
-                title: 'All Jobs - BioProfileKit'
+                title: 'All Jobs - BioProfileKit',
+                requiresAuth: true
+            }
+        },
+        {
+            path: '/job/:id',
+            name: 'job',
+            component: () => JobView,
+            meta: {
+                title: 'Job Details - BioProfileKit',
+                requiresAuth: true
             }
         },
         {
@@ -60,7 +68,11 @@ const router = createRouter({
 // Update page title
 router.beforeEach((to, _from, next) => {
     document.title = (to.meta.title as string) || 'BioProfileKit'
-    next()
+    if (to.meta.requiresAuth && !auth.state.isAuthenticated) {
+        auth.login();
+    } else {
+        next()
+    }
 })
 
 export default router

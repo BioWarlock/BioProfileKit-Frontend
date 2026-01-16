@@ -3,6 +3,8 @@
  * TypeScript client for the REST API
  */
 
+import auth from '../auth';
+
 const API_BASE = '/api'; // Adjust if your proxy is different
 
 // ============================================================================
@@ -35,6 +37,27 @@ export interface ApiError {
     detail: string | { loc: (string | number)[]; msg: string; type: string }[];
 }
 
+async function fetchWithAuth(url: string, options: RequestInit = {}): Promise<Response> {
+    const token = await auth.getToken();
+
+    const headers = new Headers(options.headers);
+    if (token) {
+        headers.set('Authorization', `Bearer ${token}`);
+    }
+
+    // Ensure Content-Type is set if not provided (and body exists)
+    if (!headers.has('Content-Type') && options.body) {
+        headers.set('Content-Type', 'application/json');
+    }
+
+    const config = {
+        ...options,
+        headers
+    };
+
+    return fetch(url, config);
+}
+
 // ============================================================================
 // API Functions
 // ============================================================================
@@ -45,15 +68,16 @@ export interface ApiError {
  * upload the file to a staging area first. Here we pass the filename.
  */
 export async function submitJob(payload: BioProfileKitRequest): Promise<BioProfileKitResponse> {
-    const response = await fetch(`${API_BASE}/jobs`, {
+    const response = await fetchWithAuth(`${API_BASE}/jobs`, {
         method: 'POST',
-        headers: {
-            'Content-Type': 'application/json',
-        },
         body: JSON.stringify(payload),
     });
 
     if (!response.ok) {
+        // Handle 401 Unauthorized
+        if (response.status === 401) {
+            throw new Error("Session expired. Please login again.");
+        }
         const errorData = await response.json();
         throw new Error(JSON.stringify(errorData));
     }
@@ -70,7 +94,7 @@ export async function submitJob(payload: BioProfileKitRequest): Promise<BioProfi
  * Get details for a specific job
  */
 export async function getJob(jobId: string): Promise<BioProfileKitResponse> {
-    const response = await fetch(`${API_BASE}/jobs/${jobId}`);
+    const response = await fetchWithAuth(`${API_BASE}/jobs/${jobId}`);
 
     if (!response.ok) {
         throw new Error(`Failed to fetch job ${jobId}`);
@@ -85,6 +109,25 @@ export async function getJob(jobId: string): Promise<BioProfileKitResponse> {
  */
 export function getJobDownloadUrl(jobId: string): string {
     return `${API_BASE}/jobs/${jobId}/download`;
+}
+
+/**
+ *
+ * @param jobId
+ */
+export async function downloadJobResults(jobId: string) {
+    const response = await fetchWithAuth(`${API_BASE}/jobs/${jobId}/download`);
+    if (!response.ok) throw new Error("Download failed");
+
+    const blob = await response.blob();
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `job_${jobId}_results.zip`;
+    document.body.appendChild(a);
+    a.click();
+    window.URL.revokeObjectURL(url);
+    document.body.removeChild(a);
 }
 
 // ============================================================================
