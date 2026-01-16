@@ -11,7 +11,7 @@ const API_BASE = '/api'; // Adjust if your proxy is different
 // Types
 // ============================================================================
 
-export type JobStatus = 'pending' | 'processing' | 'completed' | 'failed';
+export type JobStatus = 'queued' | 'running' | 'succeeded' | 'failed';
 
 export interface BioProfileKitRequest {
     input_path: string;

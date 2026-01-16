@@ -6,6 +6,9 @@ import type { BioProfileKitRequest } from '../api/jobs'
 
 const router = useRouter()
 
+// Template ref (typed)
+const fileInput = ref<HTMLInputElement | null>(null)
+
 // Form State
 const file = ref<File | null>(null)
 const isDragging = ref(false)
@@ -20,6 +23,15 @@ const form = reactive({
   topN: 20
 })
 
+const openFileDialog = () => {
+  fileInput.value?.click()
+}
+
+const clearFile = () => {
+  file.value = null
+  errorMessage.value = ''
+}
+
 // File Handling
 const handleDrop = (e: DragEvent) => {
   isDragging.value = false
@@ -33,16 +45,17 @@ const handleFileSelect = (e: Event) => {
   const target = e.target as HTMLInputElement
   if (target.files && target.files.length > 0) {
     validateAndSetFile(target.files[0])
+    // optional: input reset, damit gleiche Datei erneut ausgewählt werden kann
+    target.value = ''
   }
 }
 
 const validateAndSetFile = (selectedFile: File) => {
-  // Simple validation for extensions
   if (selectedFile.name.match(/\.(csv|tsv|txt|json)$/i)) {
     file.value = selectedFile
     errorMessage.value = ''
   } else {
-    errorMessage.value = 'Invalid file format. Please upload .csv, .tsv, or .json.'
+    errorMessage.value = 'Invalid file format. Please upload .csv, .tsv, .txt, or .json.'
   }
 }
 
@@ -57,18 +70,10 @@ const handleSubmit = async () => {
   errorMessage.value = ''
 
   try {
-    // Construct Extra Args for K-mer and Top N
     const extraArgs: string[] = []
-    if (form.kmer !== 3) {
-      extraArgs.push('--kmer', form.kmer.toString())
-    }
-    if (form.topN !== 20) {
-      extraArgs.push('--top_n', form.topN.toString())
-    }
+    if (form.kmer !== 3) extraArgs.push('--kmer', form.kmer.toString())
+    if (form.topN !== 20) extraArgs.push('--top_n', form.topN.toString())
 
-    // Build Payload
-    // Note: API expects 'input_path'. Since we don't have a real upload endpoint
-    // in the OpenAPI spec, we pass the filename. In a real app, upload first.
     const payload: BioProfileKitRequest = {
       input_path: `/data/uploads/${file.value.name}`,
       tax: form.tax,
@@ -79,7 +84,6 @@ const handleSubmit = async () => {
 
     const response = await submitJob(payload)
     router.push(`/jobs/${response.job_id}`)
-
   } catch (e: any) {
     errorMessage.value = 'Submission failed: ' + (e.message || 'Unknown error')
   } finally {
@@ -102,7 +106,7 @@ const handleSubmit = async () => {
           @dragover.prevent="isDragging = true"
           @dragleave.prevent="isDragging = false"
           @drop.prevent="handleDrop"
-          @click="$refs.fileInput.click()"
+          @click="openFileDialog"
       >
         <input
             type="file"
@@ -122,7 +126,7 @@ const handleSubmit = async () => {
           <div class="icon">✅</div>
           <h3>{{ file.name }}</h3>
           <p>{{ (file.size / 1024).toFixed(2) }} KB</p>
-          <button @click.stop="file = null" class="remove-btn">Remove</button>
+          <button @click.stop="clearFile" class="remove-btn">Remove</button>
         </div>
       </div>
 
