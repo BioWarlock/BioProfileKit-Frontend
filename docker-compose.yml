@@ -1,4 +1,21 @@
 services:
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.2.2   # Beispielversion, wie in package.json angegeben
+    container_name: keycloak
+    command:
+      - start-dev
+      - --http-port=8080
+    environment:
+      KEYCLOAK_ADMIN: admin
+      KEYCLOAK_ADMIN_PASSWORD: admin
+    ports:
+      - "8081:8080"          # Host:8081 -> Container:8080
+    networks:
+      - bioprofilekit
+    volumes:
+      - keycloak-data:/opt/keycloak/data
+
+
   backend:
     platform: linux/amd64
     image: bioprofilekit-backend:latest
@@ -6,6 +23,8 @@ services:
       context: ../BioProfileKit-Backend
       dockerfile: Dockerfile
     container_name: bioprofilekit-backend
+    depends_on:
+      - keycloak
     ports:
       - "8000:8000"
     environment:
@@ -13,12 +32,16 @@ services:
       BIOPROFILEKIT_BIN: bioprofilekit
       MAX_CONCURRENT_JOBS: 2
       LOG_LEVEL: INFO
-      EXECUTION_BACKEND: hera #local #kubernetes
+      EXECUTION_BACKEND: local    # hera oder local / kubernetes
       UVICORN_WORKERS: 1
+
+      # Keycloak-Konfiguration (für Token-Validierung im Backend
+      KEYCLOAK_ISSUER: "http://kc.localhost:8081/realms/BioProfileKit"
+      KEYCLOAK_AUDIENCE: "account"
+      KEYCLOAK_JWKS_URL: "http://keycloak:8080/realms/BioProfileKit/protocol/openid-connect/certs"
 
     volumes:
       - jobs-data:/data/jobs
-
     networks:
       - bioprofilekit
 
@@ -28,15 +51,16 @@ services:
       context: .
       dockerfile: Dockerfile
     container_name: bioprofilekit-frontend
-    ports:
-      - "8080:80"
     depends_on:
       - backend
+    ports:
+      - "8080:80"          # Browser: http://localhost:8080
     networks:
       - bioprofilekit
 
 volumes:
   jobs-data:
+  keycloak-data:
 
 networks:
   bioprofilekit:

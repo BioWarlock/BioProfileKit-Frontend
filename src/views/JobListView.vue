@@ -46,7 +46,7 @@ onMounted(async () => {
 })
 
 const navigateToJob = (id: string) => {
-  router.push(`/jobs/${id}`)
+  router.push({ name: 'job', params: { id } })
 }
 
 const formatDate = (dateStr?: string | null) => {

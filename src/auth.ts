@@ -1,13 +1,13 @@
 import Keycloak from 'keycloak-js';
 import { reactive, readonly } from 'vue';
 
+// TODO: realm und clientId ggf. anpassen
 const isLocalhost = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
 
-// TODO: realm und clientId ggf. anpassen
 const keycloakConfig = {
-    url: isLocalhost ? 'http://kc.localhost' : 'https://kc.bioprofilekit.computational.bio',
-    realm: 'BioProfileKit',
-    clientId: 'frontend'
+  url: isLocalhost ? 'http://kc.localhost:8081' : 'https://kc.bioprofilekit.computational.bio',
+  realm: 'BioProfileKit',
+  clientId: 'frontend'
 };
 
 const keycloak = new Keycloak(keycloakConfig);
@@ -24,7 +24,8 @@ const initAuth = async () => {
         const authenticated = await keycloak.init({
             onLoad: 'check-sso',
             silentCheckSsoRedirectUri: window.location.origin + '/silent-check-sso.html',
-            pkceMethod: 'S256'
+            pkceMethod: 'S256',
+            checkLoginIframe: false,
         });
 
         state.isAuthenticated = authenticated;

@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { ref, onMounted, computed } from 'vue'
+import { ref, onMounted, onUnmounted, computed } from 'vue'
 import { useRoute } from 'vue-router'
-import { getJob, getJobDownloadUrl } from '../api/jobs'
+import { getJob, downloadJobResults } from '../api/jobs'
 import type { BioProfileKitResponse } from '../api/jobs'
 
 const route = useRoute()
@@ -9,25 +9,80 @@ const job = ref<BioProfileKitResponse | null>(null)
 const loading = ref(true)
 const error = ref('')
 
+const downloading = ref(false)
+const downloadError = ref('')
+
 const jobId = route.params.id as string
 
-// Fetch Job Data
-onMounted(async () => {
+let pollInterval: number | undefined
+
+const fetchJob = async () => {
   try {
-    job.value = await getJob(jobId)
+    const data = await getJob(jobId)
+    job.value = data
+    error.value = ''
   } catch (e) {
     error.value = 'Could not load job details.'
+    console.error(e)
+    if (pollInterval !== undefined) {
+      clearInterval(pollInterval)
+      pollInterval = undefined
+    }
   } finally {
     loading.value = false
   }
+}
+
+// Initial laden + Polling starten
+onMounted(async () => {
+  await fetchJob()
+
+  // Nur pollen, wenn Job noch nicht final ist
+  if (job.value && (job.value.status === 'queued' || job.value.status === 'running')) {
+    pollInterval = window.setInterval(async () => {
+      if (!job.value) return
+
+      if (job.value.status === 'succeeded' || job.value.status === 'failed') {
+        if (pollInterval !== undefined) {
+          clearInterval(pollInterval)
+          pollInterval = undefined
+        }
+        return
+      }
+
+      await fetchJob()
+    }, 5000) // alle 5 Sekunden
+  }
 })
+
+onUnmounted(() => {
+  if (pollInterval !== undefined) {
+    clearInterval(pollInterval)
+  }
+})
+
+// Download-Handler für den Button
+const handleDownload = async () => {
+  if (!job.value) return
+
+  downloading.value = true
+  downloadError.value = ''
+
+  try {
+    await downloadJobResults(job.value.job_id)
+  } catch (e) {
+    console.error(e)
+    downloadError.value = 'Download failed. Please try again.'
+  } finally {
+    downloading.value = false
+  }
+}
 
 // Helper to extract parameters purely for display
 const displayParams = computed(() => {
   if (!job.value?.cmd) return []
 
-  // Quick parsing of the command line for display purposes
-  const params = []
+  const params: { label: string; value: string }[] = []
   const cmd = job.value.cmd
 
   // Extract Input
@@ -122,15 +177,19 @@ const duration = computed(() => {
         <section class="card results full-width">
           <div class="results-header">
             <h3>Results</h3>
-            <a
-                v-if="job.status === 'succeeded'"
-                :href="getJobDownloadUrl(job.job_id)"
-                class="btn btn-primary download-btn"
-                target="_blank"
+            <button
+              v-if="job.status === 'succeeded'"
+              @click="handleDownload"
+              class="btn btn-primary download-btn"
+              :disabled="downloading"
             >
-              Download Results (ZIP)
-            </a>
+              {{ downloading ? 'Downloading…' : 'Download Results (ZIP)' }}
+            </button>
           </div>
+
+          <p v-if="downloadError" class="download-error">
+            {{ downloadError }}
+          </p>
 
           <div v-if="job.error" class="error-box">
             <h4>Execution Failed</h4>
@@ -260,6 +319,12 @@ const duration = computed(() => {
 
 .download-btn {
   text-decoration: none;
+  font-size: 0.9rem;
+}
+
+.download-error {
+  color: #b91c1c;
+  margin: 0 0 1rem 0;
   font-size: 0.9rem;
 }
 

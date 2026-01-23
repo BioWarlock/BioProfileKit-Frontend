@@ -19,31 +19,31 @@ const router = createRouter({
             }
         },
         {
-            path: '/submit',
-            name: 'submit',
-            component: () => SubmitJobView,
-            meta: {
-                title: 'Submit Job - BioProfileKit',
-                requiresAuth: true
-            }
+          path: '/submit',
+          name: 'submit',
+          component: SubmitJobView,
+          meta: {
+            title: 'Submit Job - BioProfileKit',
+            requiresAuth: true
+          }
         },
         {
-            path: '/jobs',
-            name: 'jobs',
-            component: () => JobListView,
-            meta: {
-                title: 'All Jobs - BioProfileKit',
-                requiresAuth: true
-            }
+          path: '/jobs',
+          name: 'jobs',
+          component: JobListView,
+          meta: {
+            title: 'All Jobs - BioProfileKit',
+            requiresAuth: true
+          }
         },
         {
-            path: '/job/:id',
-            name: 'job',
-            component: () => JobView,
-            meta: {
-                title: 'Job Details - BioProfileKit',
-                requiresAuth: true
-            }
+          path: '/jobs/:id',
+          name: 'job',
+          component: JobView,
+          meta: {
+            title: 'Job Details - BioProfileKit',
+            requiresAuth: true
+          }
         },
         {
             path: '/docs',
@@ -67,12 +67,15 @@ const router = createRouter({
 
 // Update page title
 router.beforeEach((to, _from, next) => {
-    document.title = (to.meta.title as string) || 'BioProfileKit'
-    if (to.meta.requiresAuth && !auth.state.isAuthenticated) {
-        auth.login();
-    } else {
-        next()
-    }
+  document.title = (to.meta.title as string) || 'BioProfileKit'
+
+  if (to.meta.requiresAuth && !auth.state.isAuthenticated) {
+    auth.login()
+    // Navigation abbrechen, weil wir gerade umgeleitet werden:
+    return next(false)
+  }
+
+  next()
 })
 
 export default router

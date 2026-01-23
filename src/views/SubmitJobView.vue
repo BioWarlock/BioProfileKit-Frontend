@@ -2,7 +2,7 @@
 import { ref, reactive } from 'vue'
 import { useRouter } from 'vue-router'
 import { submitJob } from '../api/jobs'
-import type { BioProfileKitRequest } from '../api/jobs'
+import type { SubmitJobForm } from '../api/jobs'
 
 const router = useRouter()
 
@@ -70,20 +70,19 @@ const handleSubmit = async () => {
   errorMessage.value = ''
 
   try {
-    const extraArgs: string[] = []
-    if (form.kmer !== 3) extraArgs.push('--kmer', form.kmer.toString())
-    if (form.topN !== 20) extraArgs.push('--top_n', form.topN.toString())
-
-    const payload: BioProfileKitRequest = {
-      input_path: `/data/uploads/${file.value.name}`,
+    const payload: SubmitJobForm = {
+      file: file.value,
       tax: form.tax,
       func: form.func,
       target_column: form.targetColumn || null,
-      extra_args: extraArgs
+      kmer: form.kmer,
+      top_n: form.topN
     }
 
     const response = await submitJob(payload)
-    router.push(`/jobs/${response.job_id}`)
+
+    // Detailroute ist /job/:id (router.name = 'job')
+    router.push({ name: 'job', params: { id: response.job_id } })
   } catch (e: any) {
     errorMessage.value = 'Submission failed: ' + (e.message || 'Unknown error')
   } finally {
@@ -101,19 +100,19 @@ const handleSubmit = async () => {
 
     <div class="form-card">
       <div
-          class="upload-zone"
-          :class="{ dragging: isDragging, 'has-file': file }"
-          @dragover.prevent="isDragging = true"
-          @dragleave.prevent="isDragging = false"
-          @drop.prevent="handleDrop"
-          @click="openFileDialog"
+        class="upload-zone"
+        :class="{ dragging: isDragging, 'has-file': file }"
+        @dragover.prevent="isDragging = true"
+        @dragleave.prevent="isDragging = false"
+        @drop.prevent="handleDrop"
+        @click="openFileDialog"
       >
         <input
-            type="file"
-            ref="fileInput"
-            class="hidden-input"
-            accept=".csv,.tsv,.json,.txt"
-            @change="handleFileSelect"
+          type="file"
+          ref="fileInput"
+          class="hidden-input"
+          accept=".csv,.tsv,.json,.txt"
+          @change="handleFileSelect"
         />
 
         <div v-if="!file" class="upload-placeholder">
@@ -153,10 +152,10 @@ const handleSubmit = async () => {
         <div class="form-group">
           <label>Target Column <span class="optional">(Optional)</span></label>
           <input
-              type="text"
-              v-model="form.targetColumn"
-              class="form-control"
-              placeholder="e.g. 'peptide_seq'"
+            type="text"
+            v-model="form.targetColumn"
+            class="form-control"
+            placeholder="e.g. 'peptide_seq'"
           />
           <small>Name of the column containing sequences.</small>
         </div>
@@ -164,21 +163,21 @@ const handleSubmit = async () => {
         <div class="form-group">
           <label>K-mer Size</label>
           <input
-              type="number"
-              v-model="form.kmer"
-              class="form-control"
-              min="1"
-              max="10"
+            type="number"
+            v-model.number="form.kmer"
+            class="form-control"
+            min="1"
+            max="10"
           />
         </div>
 
         <div class="form-group">
           <label>Top N Entries</label>
           <input
-              type="number"
-              v-model="form.topN"
-              class="form-control"
-              min="1"
+            type="number"
+            v-model.number="form.topN"
+            class="form-control"
+            min="1"
           />
         </div>
       </div>
@@ -186,9 +185,9 @@ const handleSubmit = async () => {
       <div class="form-actions">
         <div v-if="errorMessage" class="error-msg">{{ errorMessage }}</div>
         <button
-            @click="handleSubmit"
-            class="btn btn-primary submit-btn"
-            :disabled="isSubmitting || !file"
+          @click="handleSubmit"
+          class="btn btn-primary submit-btn"
+          :disabled="isSubmitting || !file"
         >
           {{ isSubmitting ? 'Submitting...' : 'Start Analysis' }}
         </button>
@@ -233,7 +232,8 @@ const handleSubmit = async () => {
   margin-bottom: 2rem;
 }
 
-.upload-zone:hover, .upload-zone.dragging {
+.upload-zone:hover,
+.upload-zone.dragging {
   border-color: var(--color-primary);
   background: rgba(147, 34, 99, 0.05);
 }
@@ -342,18 +342,18 @@ const handleSubmit = async () => {
   right: 0;
   bottom: 0;
   background-color: #ccc;
-  transition: .4s;
+  transition: 0.4s;
 }
 
 .slider:before {
   position: absolute;
-  content: "";
+  content: '';
   height: 20px;
   width: 20px;
   left: 3px;
   bottom: 3px;
   background-color: white;
-  transition: .4s;
+  transition: 0.4s;
 }
 
 input:checked + .slider {
