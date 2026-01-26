@@ -13,7 +13,7 @@ const API_BASE = '/api';
 
 export type JobStatus = 'queued' | 'running' | 'succeeded' | 'failed';
 
-// Payload, das vom Submit-Formular kommt (Option B)
+// Payload coming from the submit form (Option B)
 export interface SubmitJobForm {
   file: File;
   tax: boolean;
@@ -40,7 +40,7 @@ export interface ApiError {
 }
 
 // ============================================================================
-// Fetch Helper (mit Auth)
+// Fetch Helper (with Auth)
 // ============================================================================
 
 async function fetchWithAuth(url: string, options: RequestInit = {}): Promise<Response> {
@@ -51,7 +51,6 @@ async function fetchWithAuth(url: string, options: RequestInit = {}): Promise<Re
     headers.set('Authorization', `Bearer ${token}`);
   }
 
-  // WICHTIG: Bei FormData KEIN Content-Type setzen, Browser macht das selbst.
   if (!headers.has('Content-Type') && options.body && !(options.body instanceof FormData)) {
     headers.set('Content-Type', 'application/json');
   }
@@ -127,7 +126,7 @@ export async function submitJob(form: SubmitJobForm): Promise<BioProfileKitRespo
 
   const data: BioProfileKitResponse = await response.json();
 
-  // 🔹 Hier der Fix: Job-ID lokal speichern, damit der Helper nicht ungenutzt ist
+  // safe job-id locally
   saveJobIdLocally(data.job_id);
 
   return data;

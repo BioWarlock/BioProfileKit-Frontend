@@ -1,6 +1,6 @@
 services:
   keycloak:
-    image: quay.io/keycloak/keycloak:26.2.2   # Beispielversion, wie in package.json angegeben
+    image: quay.io/keycloak/keycloak:26.2.2
     container_name: keycloak
     command:
       - start-dev
@@ -32,10 +32,10 @@ services:
       BIOPROFILEKIT_BIN: bioprofilekit
       MAX_CONCURRENT_JOBS: 2
       LOG_LEVEL: INFO
-      EXECUTION_BACKEND: local    # hera oder local / kubernetes
+      EXECUTION_BACKEND: local    # hera or local / kubernetes
       UVICORN_WORKERS: 1
 
-      # Keycloak-Konfiguration (für Token-Validierung im Backend
+      # Keycloak configuration (for token validation in the backend)
       KEYCLOAK_ISSUER: "http://kc.localhost:8081/realms/BioProfileKit"
       KEYCLOAK_AUDIENCE: "account"
       KEYCLOAK_JWKS_URL: "http://keycloak:8080/realms/BioProfileKit/protocol/openid-connect/certs"

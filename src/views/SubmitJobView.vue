@@ -80,8 +80,7 @@ const handleSubmit = async () => {
     }
 
     const response = await submitJob(payload)
-
-    // Detailroute ist /job/:id (router.name = 'job')
+    // Detailed route is /job/:id (router.name = 'job')
     router.push({ name: 'job', params: { id: response.job_id } })
   } catch (e: any) {
     errorMessage.value = 'Submission failed: ' + (e.message || 'Unknown error')

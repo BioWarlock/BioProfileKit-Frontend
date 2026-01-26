@@ -71,7 +71,6 @@ router.beforeEach((to, _from, next) => {
 
   if (to.meta.requiresAuth && !auth.state.isAuthenticated) {
     auth.login()
-    // Navigation abbrechen, weil wir gerade umgeleitet werden:
     return next(false)
   }
 

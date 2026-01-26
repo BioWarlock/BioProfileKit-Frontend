@@ -33,11 +33,11 @@ const fetchJob = async () => {
   }
 }
 
-// Initial laden + Polling starten
+// initial loading of job details
 onMounted(async () => {
   await fetchJob()
 
-  // Nur pollen, wenn Job noch nicht final ist
+  // poll only if job is queued or running
   if (job.value && (job.value.status === 'queued' || job.value.status === 'running')) {
     pollInterval = window.setInterval(async () => {
       if (!job.value) return
@@ -51,7 +51,7 @@ onMounted(async () => {
       }
 
       await fetchJob()
-    }, 5000) // alle 5 Sekunden
+    }, 5000) // every 5 seconds
   }
 })
 
@@ -61,7 +61,7 @@ onUnmounted(() => {
   }
 })
 
-// Download-Handler für den Button
+// Download handler for the button
 const handleDownload = async () => {
   if (!job.value) return
 
