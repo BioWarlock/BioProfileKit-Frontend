@@ -72,29 +72,29 @@ import {RouterLink} from 'vue-router'
         <div class="workflow-step">
           <div class="step-number">1</div>
           <div class="step-content">
-            <h4>Step 1</h4>
-            <p>Step 1 Description</p>
+            <h4>Upload File</h4>
+            <p>Click to upload a file, or drag and drop a file into the field. Currently accepted file formats: .CSV, .TSV, .JSON, and .parquet.</p>
           </div>
         </div>
         <div class="workflow-step">
           <div class="step-number">2</div>
           <div class="step-content">
-            <h4>Step 2</h4>
-            <p>Step 2 Description</p>
+            <h4>Select Parameters</h4>
+            <p>Choose the required parameter in the interface. Current options include a taxonomy analysis, a functional analysis, specifying a target column, a K-mer size, and top N entries.</p>
           </div>
         </div>
         <div class="workflow-step">
           <div class="step-number">3</div>
           <div class="step-content">
-            <h4>Step 3</h4>
-            <p>Step 3 Description</p>
+            <h4>Submit Job</h4>
+            <p>Press "Start Analysis" to submit the job. Wait until it finishes.</p>
           </div>
         </div>
         <div class="workflow-step">
           <div class="step-number">4</div>
           <div class="step-content">
-            <h4>Step 4</h4>
-            <p>Step 4 Description</p>
+            <h4>Download results</h4>
+            <p>After the job succeeds, the results directory can be downloaded as a .ZIP file.</p>
           </div>
         </div>
       </div>
