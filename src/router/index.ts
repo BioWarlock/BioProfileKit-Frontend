@@ -77,4 +77,11 @@ router.beforeEach((to, _from, next) => {
   next()
 })
 
+// Track pageviews
+router.afterEach((to) => {
+    if (window.plausible) {
+        window.plausible('pageview', { u: window.location.origin + to.fullPath })
+    }
+})
+
 export default router
