@@ -1,13 +1,12 @@
 import Keycloak from 'keycloak-js';
 import { reactive, readonly } from 'vue';
 
-// TODO: realm und clientId ggf. anpassen
 const isLocalhost = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
 
 const keycloakConfig = {
-  url: isLocalhost ? 'http://kc.localhost:8081' : 'https://kc.bioprofilekit.computational.bio',
-  realm: 'BioProfileKit',
-  clientId: 'frontend'
+    url: isLocalhost ? 'http://kc.localhost:8081' : 'https://kc.bioprofilekit.computational.bio',
+    realm: 'BioProfileKit',
+    clientId: 'frontend'
 };
 
 const keycloak = new Keycloak(keycloakConfig);
@@ -56,7 +55,12 @@ const getToken = async (): Promise<string | null> => {
     }
 };
 
-const login = () => keycloak.login();
+// Explicit redirectUri to origin + pathname prevents Keycloak from using the
+// full URL (including hash/query) as redirect_uri, which causes redirect loops.
+const login = () => keycloak.login({
+    redirectUri: window.location.origin + window.location.pathname
+});
+
 const logout = () => keycloak.logout({ redirectUri: window.location.origin });
 const register = () => keycloak.register();
 
