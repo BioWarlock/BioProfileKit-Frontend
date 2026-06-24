@@ -48,7 +48,9 @@ const router = createRouter({
             }
         },
         {
-            path: '/jobs/:id',
+            // Tab is optional: defaults to 'details' when omitted.
+            // Valid values: 'details' | 'overview' | 'columns' | 'multivariate' | 'log'
+            path: '/jobs/:id/:tab?',
             name: 'job',
             component: JobView,
             meta: {

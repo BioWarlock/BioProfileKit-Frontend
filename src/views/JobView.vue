@@ -1,33 +1,97 @@
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted, computed } from 'vue'
-import { useRoute } from 'vue-router'
-import { getJob, downloadJobResults } from '../api/jobs'
+import { ref, onMounted, onUnmounted, computed, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { getJob, downloadJobResults, fetchReportHtml, fetchWithAuth, REPORT_FILES } from '../api/jobs'
 import type { BioProfileKitResponse } from '../api/jobs'
 
-const route = useRoute()
-const job = ref<BioProfileKitResponse | null>(null)
-const loading = ref(true)
-const error = ref('')
+const route  = useRoute()
+const router = useRouter()
 
-const downloading = ref(false)
+const job     = ref<BioProfileKitResponse | null>(null)
+const loading = ref(true)
+const error   = ref('')
+
+const downloading  = ref(false)
 const downloadError = ref('')
 
 const jobId = route.params.id as string
 
+// ── Tab state ────────────────────────────────────────────────────────────────
+type Tab = 'details' | 'overview' | 'columns' | 'multivariate' | 'log'
+const VALID_TABS: Tab[] = ['details', 'overview', 'columns', 'multivariate', 'log']
+
+const activeTab = computed<Tab>(() => {
+  const t = route.params.tab as string
+  return (VALID_TABS.includes(t as Tab) ? t : 'details') as Tab
+})
+
+const navigateTo = (tab: Tab) => {
+  router.push({ name: 'job', params: { id: jobId, tab } })
+}
+
+// ── Report iframe cache ───────────────────────────────────────────────────────
+const reportCache   = ref<Record<string, string | null>>({})
+const reportLoading = ref(false)
+const reportError   = ref(false)
+
+const loadReport = async (tab: Tab) => {
+  if (tab === 'details' || tab === 'log') return
+  if (tab in reportCache.value) return
+
+  const filename = REPORT_FILES[tab]
+  if (!filename) return
+
+  reportLoading.value = true
+  reportError.value   = false
+
+  try {
+    const html = await fetchReportHtml(jobId, filename)
+    reportCache.value[tab] = html
+    if (html === null) reportError.value = true
+  } finally {
+    reportLoading.value = false
+  }
+}
+
+// ── Log ───────────────────────────────────────────────────────────────────────
+const logContent = ref<string | null>(null)
+const logLoading = ref(false)
+const logError   = ref(false)
+
+const loadLog = async () => {
+  if (logContent.value !== null) return   // already loaded
+  logLoading.value = true
+  logError.value   = false
+  try {
+    const resp = await fetchWithAuth(`/api/jobs/${jobId}/logs`)
+    if (!resp.ok) { logError.value = true; return }
+    logContent.value = await resp.text()
+  } catch {
+    logError.value = true
+  } finally {
+    logLoading.value = false
+  }
+}
+
+// Watch tab changes
+watch(activeTab, (tab) => {
+  if (tab === 'log') loadLog()
+  else loadReport(tab)
+}, { immediate: true })
+
+// ── Job polling ───────────────────────────────────────────────────────────────
 let pollInterval: number | undefined
 
 const fetchJob = async () => {
   try {
     const data = await getJob(jobId)
-    job.value = data
+    job.value  = data
     error.value = ''
   } catch (e) {
     error.value = 'Could not load job details.'
     console.error(e)
-    if (pollInterval !== undefined) {
-      clearInterval(pollInterval)
-      pollInterval = undefined
-    }
+    clearInterval(pollInterval)
+    pollInterval = undefined
   } finally {
     loading.value = false
   }
@@ -43,29 +107,22 @@ onMounted(async () => {
       if (!job.value) return
 
       if (job.value.status === 'succeeded' || job.value.status === 'failed') {
-        if (pollInterval !== undefined) {
-          clearInterval(pollInterval)
-          pollInterval = undefined
-        }
-        return
+        clearInterval(pollInterval); pollInterval = undefined; return
       }
-
       await fetchJob()
-    }, 5000) // every 5 seconds
+    }, 5000)
   }
+
+  if (activeTab.value === 'log') loadLog()
+  else loadReport(activeTab.value)
 })
 
-onUnmounted(() => {
-  if (pollInterval !== undefined) {
-    clearInterval(pollInterval)
-  }
-})
+onUnmounted(() => { if (pollInterval !== undefined) clearInterval(pollInterval) })
 
-// Download handler for the button
+// ── Download ──────────────────────────────────────────────────────────────────
 const handleDownload = async () => {
   if (!job.value) return
-
-  downloading.value = true
+  downloading.value  = true
   downloadError.value = ''
 
   try {
@@ -78,31 +135,29 @@ const handleDownload = async () => {
   }
 }
 
-// Helper to extract parameters purely for display
+// ── Helpers ───────────────────────────────────────────────────────────────────
 const displayParams = computed(() => {
   if (!job.value?.cmd) return []
 
   const params: { label: string; value: string }[] = []
   const cmd = job.value.cmd
 
-  // Extract Input
   const inputIdx = cmd.indexOf('-i') > -1 ? cmd.indexOf('-i') : cmd.indexOf('--input')
   if (inputIdx > -1) params.push({ label: 'Input File', value: cmd[inputIdx + 1] })
 
-  // Extract Func
-  const funcIdx = cmd.indexOf('--func')
+  const funcIdx = cmd.indexOf('-f') > -1 ? cmd.indexOf('-f') : cmd.indexOf('--func')
   if (funcIdx > -1) params.push({ label: 'Functional Analysis', value: cmd[funcIdx + 1].toUpperCase() })
 
-  // Extract Tax
-  if (cmd.includes('--tax') || cmd.includes('-t')) {
+  if (cmd.includes('--tax') || cmd.includes('-t'))
     params.push({ label: 'Taxonomy', value: 'Enabled' })
-  }
 
-  // Extract Extra Args (K-mer, TopN)
-  const kmerIdx = cmd.indexOf('--kmer')
+  const tcIdx = cmd.indexOf('-tc') > -1 ? cmd.indexOf('-tc') : cmd.indexOf('--target_column')
+  if (tcIdx > -1) params.push({ label: 'Target Column', value: cmd[tcIdx + 1] })
+
+  const kmerIdx = cmd.indexOf('-k') > -1 ? cmd.indexOf('-k') : cmd.indexOf('--kmer')
   if (kmerIdx > -1) params.push({ label: 'K-mer Size', value: cmd[kmerIdx + 1] })
 
-  const topIdx = cmd.indexOf('--top_n')
+  const topIdx = cmd.indexOf('-n') > -1 ? cmd.indexOf('-n') : cmd.indexOf('--top_n')
   if (topIdx > -1) params.push({ label: 'Top N', value: cmd[topIdx + 1] })
 
   return params
@@ -111,114 +166,333 @@ const displayParams = computed(() => {
 const duration = computed(() => {
   if (!job.value?.started_at || !job.value?.finished_at) return '-'
   const start = new Date(job.value.started_at).getTime()
-  const end = new Date(job.value.finished_at).getTime()
-  const seconds = (end - start) / 1000
-  return `${seconds.toFixed(1)}s`
+  const end   = new Date(job.value.finished_at).getTime()
+  return `${((end - start) / 1000).toFixed(1)}s`
+})
+
+const reportTabs = computed(() => {
+  if (job.value?.status !== 'succeeded') return []
+  return [
+    { key: 'overview'     as Tab, label: 'Analysis Overview'      },
+    { key: 'columns'      as Tab, label: 'Column Analysis'         },
+    { key: 'multivariate' as Tab, label: 'Multivariate Statistics' },
+  ]
+})
+
+// ── File tree ─────────────────────────────────────────────────────────────────
+
+// Files that link to a specific tab in the viewer
+const TAB_FILES: Record<string, Tab> = {
+  'renders/numeric_data.html':       'overview',
+  'renders/columns.html':            'columns',
+  'renders/general_statistics.html': 'multivariate',
+  'job.log':                         'log',
+}
+
+
+interface TreeNode {
+  name:     string
+  fullPath: string
+  isDir:    boolean
+  children: TreeNode[]
+  tabLink?: Tab
+}
+
+const fileTree = computed((): TreeNode[] => {
+  if (!job.value?.files) return []
+
+  const root: TreeNode[] = []
+  const dirs: Record<string, TreeNode> = {}
+
+  const getOrCreateDir = (dirPath: string): TreeNode => {
+    if (dirs[dirPath]) return dirs[dirPath]
+    const parts    = dirPath.split('/')
+    const name     = parts[parts.length - 1]
+    const parentPath = parts.slice(0, -1).join('/')
+    const node: TreeNode = { name, fullPath: dirPath, isDir: true, children: [] }
+    dirs[dirPath] = node
+    if (parentPath) {
+      getOrCreateDir(parentPath).children.push(node)
+    } else {
+      root.push(node)
+    }
+    return node
+  }
+
+  for (const filePath of job.value.files) {
+    const parts    = filePath.split('/')
+    const name     = parts[parts.length - 1]
+    const dirPath  = parts.slice(0, -1).join('/')
+    const fileNode: TreeNode = {
+      name,
+      fullPath: filePath,
+      isDir:    false,
+      children: [],
+      tabLink:  TAB_FILES[filePath],
+    }
+    if (dirPath) {
+      getOrCreateDir(dirPath).children.push(fileNode)
+    } else {
+      root.push(fileNode)
+    }
+  }
+
+  return root
+})
+
+// ── Log highlighting ──────────────────────────────────────────────────────────
+const logLines = computed(() => {
+  if (!logContent.value) return []
+  return logContent.value.split('\n').map(line => {
+    let level = 'default'
+    if (/\b(ERROR|CRITICAL|FATAL)\b/i.test(line)) level = 'error'
+    else if (/\b(WARN|WARNING)\b/i.test(line))     level = 'warn'
+    else if (/\b(INFO)\b/i.test(line))             level = 'info'
+    else if (/\b(DEBUG)\b/i.test(line))            level = 'debug'
+    else if (/Done in/i.test(line))                level = 'success'
+    return { text: line, level }
+  })
 })
 </script>
 
 <template>
   <div class="job-detail-container">
+
+    <!-- Loading -->
     <div v-if="loading" class="loading-container">
       <div class="spinner"></div>
     </div>
 
+    <!-- Error -->
     <div v-else-if="error" class="error-container">
       <h3>Error</h3>
       <p>{{ error }}</p>
       <RouterLink to="/jobs">Back to Jobs</RouterLink>
     </div>
 
+    <!-- Content -->
     <div v-else-if="job" class="job-content">
+
+      <!-- Header -->
       <div class="job-header">
         <div class="title-group">
           <h1>Job Details</h1>
           <span class="job-id">ID: {{ job.job_id }}</span>
         </div>
-        <div class="status-group">
-          <span class="status-badge" :class="job.status">{{ job.status }}</span>
+        <span class="status-badge" :class="job.status">{{ job.status }}</span>
+      </div>
+
+      <!-- Tab Navigation -->
+      <nav class="tab-nav" role="tablist">
+        <button role="tab"
+                :aria-selected="activeTab === 'details'"
+                :class="['tab-btn', { active: activeTab === 'details' }]"
+                @click="navigateTo('details')">
+          Job Details
+        </button>
+        <button v-for="t in reportTabs" :key="t.key"
+                role="tab"
+                :aria-selected="activeTab === t.key"
+                :class="['tab-btn', { active: activeTab === t.key }]"
+                @click="navigateTo(t.key)">
+          {{ t.label }}
+        </button>
+        <button v-if="job.status === 'succeeded' || job.status === 'failed'"
+                role="tab"
+                :aria-selected="activeTab === 'log'"
+                :class="['tab-btn', { active: activeTab === 'log' }]"
+                @click="navigateTo('log')">
+          Log
+        </button>
+      </nav>
+
+      <!-- ── Tab: Details ──────────────────────────────────────────────────── -->
+      <div v-if="activeTab === 'details'" class="tab-panel">
+        <div class="details-grid">
+
+          <!-- Metadata -->
+          <section class="card metadata">
+            <h3>Metadata</h3>
+            <div class="meta-row">
+              <span class="meta-label">Started</span>
+              <span class="meta-value">{{ job.started_at ? new Date(job.started_at).toLocaleString() : '-' }}</span>
+            </div>
+            <div class="meta-row">
+              <span class="meta-label">Finished</span>
+              <span class="meta-value">{{ job.finished_at ? new Date(job.finished_at).toLocaleString() : '-' }}</span>
+            </div>
+            <div class="meta-row">
+              <span class="meta-label">Duration</span>
+              <span class="meta-value">{{ duration }}</span>
+            </div>
+            <div v-if="job.exit_code !== null" class="meta-row">
+              <span class="meta-label">Exit Code</span>
+              <span class="meta-value">{{ job.exit_code }}</span>
+            </div>
+          </section>
+
+          <!-- Configuration -->
+          <section class="card params">
+            <h3>Configuration</h3>
+            <div v-if="displayParams.length > 0" class="params-list">
+              <div v-for="(p, i) in displayParams" :key="i" class="param-item">
+                <span class="param-label">{{ p.label }}</span>
+                <span class="param-value">{{ p.value }}</span>
+              </div>
+            </div>
+            <div v-else class="raw-cmd">
+              <code>{{ job.cmd.join(' ') }}</code>
+            </div>
+          </section>
+
+          <!-- Results / File Tree -->
+          <section class="card results full-width">
+            <div class="results-header">
+              <h3>Results</h3>
+              <button
+                  v-if="job.status === 'succeeded'"
+                  @click="handleDownload"
+                  class="btn-download"
+                  :disabled="downloading"
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24"
+                     fill="none" stroke="currentColor" stroke-width="2.5"
+                     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                  <polyline points="7 10 12 15 17 10"/>
+                  <line x1="12" y1="15" x2="12" y2="3"/>
+                </svg>
+                {{ downloading ? 'Downloading…' : 'Download ZIP' }}
+              </button>
+            </div>
+
+            <p v-if="downloadError" class="download-error">{{ downloadError }}</p>
+
+            <!-- Error state -->
+            <div v-if="job.error" class="error-box">
+              <h4>Execution Failed</h4>
+              <pre>{{ job.error }}</pre>
+            </div>
+
+            <!-- File tree -->
+            <div v-else-if="job.status === 'succeeded'" class="file-tree">
+              <div class="tree-root-label">
+                <svg class="tree-svg-icon folder" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor"><path d="M2 6a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6z"/></svg>
+                <span class="tree-folder-name">{{ job.job_id.slice(0, 8) }}_renders</span>
+              </div>
+              <ul class="tree-list">
+                <template v-for="node in fileTree" :key="node.fullPath">
+                  <!-- Directory -->
+                  <li v-if="node.isDir" class="tree-item tree-dir">
+                    <svg class="tree-svg-icon folder" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor"><path d="M2 6a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6z"/></svg>
+                    <span class="tree-name">{{ node.name }}/</span>
+                    <!-- Children as sibling list, not nested inside li -->
+                  </li>
+                  <ul v-if="node.isDir" class="tree-list tree-nested">
+                    <li v-for="child in node.children" :key="child.fullPath"
+                        class="tree-item"
+                        :class="{ 'tree-linked': child.tabLink }">
+                      <svg class="tree-svg-icon file" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M4 4a2 2 0 0 1 2-2h4.586A2 2 0 0 1 12 2.586L15.414 6A2 2 0 0 1 16 7.414V16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4z" clip-rule="evenodd"/></svg>
+                      <button v-if="child.tabLink"
+                              class="tree-link"
+                              @click="navigateTo(child.tabLink!)">
+                        {{ child.name }}
+                        <span class="tree-badge">Open in viewer</span>
+                      </button>
+                      <span v-else class="tree-name">{{ child.name }}</span>
+                    </li>
+                  </ul>
+                  <!-- Root-level file -->
+                  <li v-if="!node.isDir" class="tree-item"
+                      :class="{ 'tree-linked': node.tabLink }">
+                    <svg class="tree-svg-icon file" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M4 4a2 2 0 0 1 2-2h4.586A2 2 0 0 1 12 2.586L15.414 6A2 2 0 0 1 16 7.414V16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4z" clip-rule="evenodd"/></svg>
+                    <button v-if="node.tabLink"
+                            class="tree-link"
+                            @click="navigateTo(node.tabLink!)">
+                      {{ node.name }}
+                      <span class="tree-badge">Open in viewer</span>
+                    </button>
+                    <span v-else class="tree-name">{{ node.name }}</span>
+                  </li>
+                </template>
+              </ul>
+            </div>
+
+            <!-- Pending -->
+            <div v-else class="pending-notice">
+              <div class="spinner spinner-sm"></div>
+              <span>Job is {{ job.status }}…</span>
+            </div>
+          </section>
+
         </div>
       </div>
 
-      <div class="details-grid">
-        <section class="card metadata">
-          <h3>Metadata</h3>
-          <div class="meta-row">
-            <span class="meta-label">Started:</span>
-            <span class="meta-value">{{ job.started_at ? new Date(job.started_at).toLocaleString() : '-' }}</span>
-          </div>
-          <div class="meta-row">
-            <span class="meta-label">Finished:</span>
-            <span class="meta-value">{{ job.finished_at ? new Date(job.finished_at).toLocaleString() : '-' }}</span>
-          </div>
-          <div class="meta-row">
-            <span class="meta-label">Duration:</span>
-            <span class="meta-value">{{ duration }}</span>
-          </div>
-          <div v-if="job.exit_code !== null" class="meta-row">
-            <span class="meta-label">Exit Code:</span>
-            <span class="meta-value">{{ job.exit_code }}</span>
-          </div>
-        </section>
+      <!-- ── Tab: Report iframe ────────────────────────────────────────────── -->
+      <div v-else-if="activeTab !== 'log'" class="tab-panel report-panel">
+        <div v-if="reportLoading" class="loading-container">
+          <div class="spinner"></div>
+        </div>
+        <div v-else-if="reportError" class="error-container">
+          <p>Could not load report. The file may not exist for this job.</p>
+        </div>
+        <iframe
+            v-else-if="reportCache[activeTab]"
+            class="report-iframe"
+            sandbox="allow-scripts allow-same-origin"
+            :srcdoc="reportCache[activeTab]!"
+            title="BioProfileKit Report"
+        ></iframe>
+      </div>
 
-        <section class="card params">
-          <h3>Configuration</h3>
-          <div v-if="displayParams.length > 0" class="params-list">
-            <div v-for="(p, i) in displayParams" :key="i" class="param-item">
-              <span class="param-label">{{ p.label }}</span>
-              <span class="param-value">{{ p.value }}</span>
+      <!-- ── Tab: Log ──────────────────────────────────────────────────────── -->
+      <div v-else class="tab-panel log-panel">
+        <div v-if="logLoading" class="loading-container">
+          <div class="spinner"></div>
+        </div>
+        <div v-else-if="logError" class="error-container">
+          <p>Could not load log file.</p>
+        </div>
+        <div v-else-if="logContent !== null" class="log-viewer">
+          <div class="log-toolbar">
+            <span class="log-lines-count">{{ logLines.length }} lines</span>
+          </div>
+          <div class="log-body">
+            <div v-for="(line, i) in logLines" :key="i"
+                 :class="['log-line', `log-${line.level}`]">
+              <span class="log-lineno">{{ String(i + 1).padStart(4, ' ') }}</span>
+              <span class="log-text">{{ line.text }}</span>
             </div>
           </div>
-          <div v-else class="raw-cmd">
-            <code>{{ job.cmd.join(' ') }}</code>
-          </div>
-        </section>
-
-        <section class="card results full-width">
-          <div class="results-header">
-            <h3>Results</h3>
-            <button
-              v-if="job.status === 'succeeded'"
-              @click="handleDownload"
-              class="btn btn-primary download-btn"
-              :disabled="downloading"
-            >
-              {{ downloading ? 'Downloading…' : 'Download Results (ZIP)' }}
-            </button>
-          </div>
-
-          <p v-if="downloadError" class="download-error">
-            {{ downloadError }}
-          </p>
-
-          <div v-if="job.error" class="error-box">
-            <h4>Execution Failed</h4>
-            <pre>{{ job.error }}</pre>
-          </div>
-
-          <div class="file-list" v-else>
-            <h4>Generated Files:</h4>
-            <ul>
-              <li v-for="file in job.files" :key="file">{{ file }}</li>
-            </ul>
-          </div>
-        </section>
+        </div>
+        <div v-else class="error-container">
+          <p>No log output available yet.</p>
+        </div>
       </div>
+
     </div>
   </div>
 </template>
 
 <style scoped>
 .job-detail-container {
-  max-width: 1000px;
+  max-width: 1200px;
   margin: 0 auto;
 }
 
+/* On report/log tabs the panel should fill the full available width */
+.report-panel,
+.log-panel {
+  margin-left: 0;
+  margin-right: 0;
+}
+
+/* ── Header ── */
 .job-header {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  margin-bottom: 2rem;
+  margin-bottom: 1.5rem;
   border-bottom: 1px solid var(--color-border);
   padding-bottom: 1rem;
 }
@@ -232,6 +506,7 @@ const duration = computed(() => {
   font-family: monospace;
   color: var(--color-text);
   opacity: 0.7;
+  font-size: 0.9rem;
 }
 
 .status-badge {
@@ -239,15 +514,52 @@ const duration = computed(() => {
   border-radius: 6px;
   font-weight: 600;
   text-transform: uppercase;
-  font-size: 0.9rem;
+  font-size: 0.85rem;
+  white-space: nowrap;
+  align-self: center;
 }
 
 .status-badge.succeeded { background: #dcfce7; color: #166534; }
-.status-badge.failed { background: #fee2e2; color: #991b1b; }
-.status-badge.running { background: #dbeafe; color: #1e40af; }
-.status-badge.queued { background: #f3f4f6; color: #374151; }
+.status-badge.failed    { background: #fee2e2; color: #991b1b; }
+.status-badge.running   { background: #dbeafe; color: #1e40af; }
+.status-badge.queued    { background: #f3f4f6; color: #374151; }
 
-/* Grid Layout */
+/* ── Tab Navigation ── */
+.tab-nav {
+  display: flex;
+  gap: 0.25rem;
+  border-bottom: 2px solid var(--color-border);
+  margin-bottom: 1.5rem;
+  overflow-x: auto;
+}
+
+.tab-btn {
+  padding: 0.6rem 1.25rem;
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -2px;
+  cursor: pointer;
+  font-size: 0.95rem;
+  color: var(--color-text);
+  white-space: nowrap;
+  border-radius: 6px 6px 0 0;
+  transition: color 0.15s, border-color 0.15s, background 0.15s;
+}
+
+.tab-btn:hover {
+  color: var(--color-heading);
+  background: var(--color-background-soft);
+}
+
+.tab-btn.active {
+  color: var(--color-primary);
+  border-bottom-color: var(--color-primary);
+  font-weight: 600;
+  background: transparent;
+}
+
+/* ── Details Grid ── */
 .details-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -255,96 +567,179 @@ const duration = computed(() => {
 }
 
 .card {
-  background: white;
+  background: var(--color-background);
   border: 1px solid var(--color-border);
   border-radius: 8px;
   padding: 1.5rem;
-  box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.02);
 }
 
 .card h3 {
-  margin-top: 0;
-  margin-bottom: 1.25rem;
+  margin: 0 0 1.25rem 0;
   font-size: 1.1rem;
   color: var(--color-heading);
-  border-bottom: 2px solid var(--color-background-soft);
   padding-bottom: 0.5rem;
-  display: inline-block;
+  border-bottom: 1px solid var(--color-border);
 }
 
-.full-width {
-  grid-column: 1 / -1;
-}
+.full-width { grid-column: 1 / -1; }
 
-/* Metadata Rows */
 .meta-row {
   display: flex;
   justify-content: space-between;
   padding: 0.5rem 0;
   border-bottom: 1px dashed var(--color-border);
 }
-
 .meta-row:last-child { border-bottom: none; }
-
 .meta-label { font-weight: 500; color: var(--color-text); }
-.meta-value { color: var(--color-heading); }
+.meta-value { color: var(--color-heading); font-family: monospace; font-size: 0.9rem; }
 
-/* Params */
-.param-item {
-  display: flex;
-  flex-direction: column;
-  margin-bottom: 0.75rem;
-}
-
+.param-item { display: flex; flex-direction: column; margin-bottom: 0.75rem; }
 .param-label {
-  font-size: 0.85rem;
+  font-size: 0.78rem;
   text-transform: uppercase;
   color: var(--color-text);
-  opacity: 0.7;
+  opacity: 0.6;
   letter-spacing: 0.05em;
 }
+.param-value { font-weight: 600; color: var(--color-heading); }
 
-.param-value {
-  font-weight: 500;
-  color: var(--color-heading);
-}
-
-/* Results */
+/* ── Results header with download button ── */
 .results-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 1rem;
+  margin-bottom: 1.25rem;
 }
 
-.download-btn {
-  text-decoration: none;
-  font-size: 0.9rem;
+.results-header h3 { margin: 0; border-bottom: none; padding-bottom: 0; }
+
+.btn-download {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.5rem 1.1rem;
+  background: var(--bpk-pink-primary, #932263);
+  color: #fff;
+  border: none;
+  border-radius: 6px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s;
+  white-space: nowrap;
+}
+
+.btn-download:hover:not(:disabled) {
+  background: var(--bpk-pink-hover, #A83665);
+}
+
+.btn-download:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
 
 .download-error {
   color: #b91c1c;
+  font-size: 0.88rem;
   margin: 0 0 1rem 0;
+}
+
+/* ── File Tree ── */
+.file-tree {
   font-size: 0.9rem;
 }
 
-.file-list ul {
+.tree-root-label {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-weight: 600;
+  color: var(--color-heading);
+  margin-bottom: 0.25rem;
+}
+
+.tree-folder-name { font-family: monospace; }
+
+.tree-svg-icon {
+  flex-shrink: 0;
+  width: 15px;
+  height: 15px;
+}
+
+.tree-svg-icon.folder { color: var(--bpk-blue-mid, #0F65A0); }
+.tree-svg-icon.file   { color: var(--color-text); opacity: 0.5; }
+
+.tree-list {
   list-style: none;
   padding: 0;
-  margin: 0;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-  gap: 0.5rem;
+  margin: 0 0 0 1rem;
+  border-left: 1px dashed var(--color-border);
 }
 
-.file-list li {
-  background: var(--color-background-soft);
-  padding: 0.5rem;
+.tree-nested {
+  margin-left: 1.5rem;
+}
+
+.tree-item {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.3rem 0.5rem;
   border-radius: 4px;
+}
+
+.tree-item::before {
+  content: '─';
+  color: var(--color-border);
+  margin-left: -0.6rem;
+  font-size: 0.75rem;
+  flex-shrink: 0;
+}
+
+.tree-item:hover { background: var(--color-background-soft); }
+
+.tree-name {
+  font-family: monospace;
+  color: var(--color-text);
+}
+
+.tree-dir > .tree-name {
+  font-weight: 600;
+  color: var(--color-heading);
+}
+
+/* Clickable file links */
+.tree-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
   font-family: monospace;
   font-size: 0.9rem;
+  color: var(--color-primary);
+  font-weight: 600;
+  text-decoration: none;
+  transition: color 0.15s;
 }
 
+.tree-link:hover { color: var(--bpk-pink-hover, #A83665); }
+
+.tree-badge {
+  font-family: sans-serif;
+  font-size: 0.7rem;
+  font-weight: 500;
+  background: rgba(147, 34, 99, 0.1);
+  color: var(--color-primary);
+  padding: 0.1rem 0.4rem;
+  border-radius: 3px;
+  white-space: nowrap;
+}
+
+/* ── Error / Pending ── */
 .error-box {
   background: #fee2e2;
   border: 1px solid #fecaca;
@@ -352,21 +747,121 @@ const duration = computed(() => {
   padding: 1rem;
   border-radius: 6px;
 }
+.error-box pre { white-space: pre-wrap; margin: 0.5rem 0 0 0; }
 
-.error-box pre {
-  white-space: pre-wrap;
-  margin: 0.5rem 0 0 0;
+.pending-notice {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  color: var(--color-text);
+  padding: 1rem 0;
 }
 
-/* Loaders */
+/* ── Report iframe ── */
+.report-panel {
+  min-height: calc(100vh - 220px);
+  display: flex;
+  flex-direction: column;
+}
+
+.report-iframe {
+  flex: 1;
+  width: 100%;
+  min-height: calc(100vh - 220px);
+  border: none;
+  border-radius: 0;
+  background: transparent;
+}
+
+/* ── Log Viewer ── */
+.log-panel {
+  min-height: calc(100vh - 220px);
+  display: flex;
+  flex-direction: column;
+}
+
+.log-viewer {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  overflow: hidden;
+  font-family: 'Monaco', 'Consolas', 'Menlo', monospace;
+  font-size: 0.82rem;
+}
+
+.log-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 0.4rem 0.75rem;
+  background: #1e1e2e;
+  border-bottom: 1px solid rgba(255,255,255,0.08);
+}
+
+.log-lines-count {
+  font-size: 0.75rem;
+  color: rgba(255,255,255,0.35);
+  font-family: monospace;
+}
+
+.log-body {
+  flex: 1;
+  overflow-y: auto;
+  background: #1e1e2e;
+  max-height: calc(100vh - 300px);
+  min-height: 400px;
+}
+
+.log-line {
+  display: flex;
+  gap: 0;
+  line-height: 1.6;
+}
+
+.log-line:hover { background: rgba(255,255,255,0.04); }
+
+.log-lineno {
+  flex-shrink: 0;
+  width: 3.5rem;
+  padding: 0 0.75rem;
+  text-align: right;
+  color: rgba(255,255,255,0.2);
+  user-select: none;
+  border-right: 1px solid rgba(255,255,255,0.08);
+}
+
+.log-text {
+  flex: 1;
+  padding: 0 1rem;
+  white-space: pre;
+  overflow-x: auto;
+  color: #cdd6f4;
+}
+
+/* Log level colors */
+.log-error   .log-text { color: #f38ba8; }
+.log-warn    .log-text { color: #fab387; }
+.log-info    .log-text { color: #89dceb; }
+.log-debug   .log-text { color: rgba(205,214,244,0.45); }
+.log-success .log-text { color: #a6e3a1; font-weight: 600; }
+
+/* ── Loaders ── */
 .loading-container {
   display: flex;
   justify-content: center;
   padding: 4rem;
 }
 
+.error-container {
+  text-align: center;
+  padding: 3rem;
+  color: var(--color-text);
+}
+
 .spinner {
-  border: 3px solid rgba(0,0,0,0.1);
+  border: 3px solid rgba(0, 0, 0, 0.1);
   border-left-color: var(--color-primary);
   border-radius: 50%;
   width: 40px;
@@ -374,10 +869,15 @@ const duration = computed(() => {
   animation: spin 1s linear infinite;
 }
 
+.spinner-sm { width: 18px; height: 18px; border-width: 2px; }
+
 @keyframes spin { to { transform: rotate(360deg); } }
 
+/* ── Responsive ── */
 @media (max-width: 768px) {
   .details-grid { grid-template-columns: 1fr; }
   .job-header { flex-direction: column; gap: 1rem; }
+  .report-iframe { min-height: calc(100vh - 180px); }
+  .log-body { min-height: 300px; }
 }
 </style>
