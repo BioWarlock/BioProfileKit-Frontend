@@ -58,14 +58,46 @@ const logContent = ref<string | null>(null)
 const logLoading = ref(false)
 const logError   = ref(false)
 
+/**
+ * Decode a Python bytes-repr string back to readable Unicode text.
+ * Handles b'...\xe2\x80\x94...' output written by the runner when
+ * subprocess stdout is converted via str() instead of .decode().
+ */
+function decodeBytesRepr(raw: string): string {
+  const s = raw.trim()
+  const isBytesRepr =
+      (s.startsWith("b'") && s.endsWith("'")) ||
+      (s.startsWith('b"') && s.endsWith('"'))
+  if (!isBytesRepr) return raw
+
+  let inner = s.slice(2, -1)
+
+  // Decode contiguous \xNN sequences as UTF-8 byte arrays
+  inner = inner.replace(/((?:\\x[0-9a-fA-F]{2})+)/g, (match) => {
+    const bytes = match.match(/\\x([0-9a-fA-F]{2})/g)!
+        .map(h => parseInt(h.slice(2), 16))
+    try {
+      return new TextDecoder('utf-8', { fatal: false }).decode(new Uint8Array(bytes))
+    } catch { return match }
+  })
+
+  return inner
+      .replace(/\\n/g, '\n')
+      .replace(/\\t/g, '\t')
+      .replace(/\\r/g, '\r')
+      .replace(/\\\\/g, '\\')
+      .replace(/\\'/g, "'")
+      .replace(/\\"/g, '"')
+}
+
 const loadLog = async () => {
-  if (logContent.value !== null) return   // already loaded
+  if (logContent.value !== null) return
   logLoading.value = true
   logError.value   = false
   try {
     const resp = await fetchWithAuth(`/api/jobs/${jobId}/logs`)
     if (!resp.ok) { logError.value = true; return }
-    logContent.value = await resp.text()
+    logContent.value = decodeBytesRepr(await resp.text())
   } catch {
     logError.value = true
   } finally {
@@ -241,15 +273,30 @@ const fileTree = computed((): TreeNode[] => {
 })
 
 // ── Log highlighting ──────────────────────────────────────────────────────────
+//
+// BioProfileKit uses visual markers, not INFO/WARN keywords:
+//   ▶  step starting   ✓  step done   [FAIL]/[WARN]/[PASS]  quality checks
+//   Overall: MAJOR/MINOR/PASS  banner    Done in Xs  success
+//   ====/----  separator   time=  runner meta   ERROR/CRITICAL  hard errors
+//
 const logLines = computed(() => {
   if (!logContent.value) return []
   return logContent.value.split('\n').map(line => {
     let level = 'default'
-    if (/\b(ERROR|CRITICAL|FATAL)\b/i.test(line)) level = 'error'
-    else if (/\b(WARN|WARNING)\b/i.test(line))     level = 'warn'
-    else if (/\b(INFO)\b/i.test(line))             level = 'info'
-    else if (/\b(DEBUG)\b/i.test(line))            level = 'debug'
-    else if (/Done in/i.test(line))                level = 'success'
+    if (/\b(ERROR|CRITICAL|FATAL)\b/i.test(line))             level = 'error'
+    else if (/\[FAIL\]/.test(line))                            level = 'fail'
+    else if (/Overall:.*MAJOR/i.test(line))                     level = 'fail'
+    else if (/\[WARN\]/.test(line))                            level = 'warn'
+    else if (/Overall:.*MINOR/i.test(line))                     level = 'warn'
+    else if (/Done in/i.test(line))                             level = 'success'
+    else if (/Overall:.*PASS/i.test(line))                      level = 'pass'
+    else if (/\[PASS\]/.test(line))                            level = 'pass'
+    else if (/✓/.test(line))                                    level = 'step-done'
+    else if (/▶/.test(line))                                    level = 'step-start'
+    else if (/QUALITY ASSESSMENT/.test(line))                   level = 'section'
+    else if (/^={3,}|^-{3,}/.test(line.trim()))                level = 'separator'
+    else if (/^\s+(protein|dna|rna|lab measure)/i.test(line))  level = 'detail'
+    else if (/time=.*level=/.test(line))                        level = 'meta'
     return { text: line, level }
   })
 })
@@ -531,6 +578,7 @@ const logLines = computed(() => {
   border-bottom: 2px solid var(--color-border);
   margin-bottom: 1.5rem;
   overflow-x: auto;
+  overflow-y: hidden;
 }
 
 .tab-btn {
@@ -808,6 +856,7 @@ const logLines = computed(() => {
 
 .log-body {
   flex: 1;
+  overflow-x: auto;
   overflow-y: auto;
   background: #1e1e2e;
   max-height: calc(100vh - 300px);
@@ -818,6 +867,7 @@ const logLines = computed(() => {
   display: flex;
   gap: 0;
   line-height: 1.6;
+  min-width: max-content;
 }
 
 .log-line:hover { background: rgba(255,255,255,0.04); }
@@ -830,22 +880,31 @@ const logLines = computed(() => {
   color: rgba(255,255,255,0.2);
   user-select: none;
   border-right: 1px solid rgba(255,255,255,0.08);
+  position: sticky;
+  left: 0;
+  background: #1e1e2e;
 }
 
 .log-text {
   flex: 1;
   padding: 0 1rem;
   white-space: pre;
-  overflow-x: auto;
   color: #cdd6f4;
 }
 
 /* Log level colors */
-.log-error   .log-text { color: #f38ba8; }
-.log-warn    .log-text { color: #fab387; }
-.log-info    .log-text { color: #89dceb; }
-.log-debug   .log-text { color: rgba(205,214,244,0.45); }
-.log-success .log-text { color: #a6e3a1; font-weight: 600; }
+.log-error      .log-text { color: #f38ba8; font-weight: 600; }
+.log-fail       .log-text { color: #f38ba8; }
+.log-warn       .log-text { color: #fab387; }
+.log-pass       .log-text { color: #a6e3a1; }
+.log-success    .log-text { color: #a6e3a1; font-weight: 700; }
+.log-step-done  .log-text { color: #cba6f7; }
+.log-step-start .log-text { color: #89dceb; font-weight: 600; }
+.log-section    .log-text { color: #f9e2af; font-weight: 600; letter-spacing: 0.04em; }
+.log-separator  .log-text { color: rgba(205,214,244,0.3); }
+.log-detail     .log-text { color: rgba(205,214,244,0.55); font-style: italic; }
+.log-meta       .log-text { color: rgba(205,214,244,0.3); font-size: 0.78rem; }
+.log-default    .log-text { color: #cdd6f4; }
 
 /* ── Loaders ── */
 .loading-container {
