@@ -31,9 +31,10 @@ const handleLogout = () => auth.logout()
         </RouterLink>
 
         <!-- Desktop Navigation -->
-        <!-- TODO: Links -->
         <nav class="nav-desktop">
           <RouterLink to="/" :class="{ active: route.name === 'home' }">Home</RouterLink>
+          <RouterLink to="/guide" :class="{ active: route.name === 'guide' }">Guide</RouterLink>
+          <RouterLink to="/contact" :class="{ active: route.name === 'contact' }">Contact</RouterLink>
 
           <template v-if="auth.state.isAuthenticated">
             <RouterLink to="/submit" :class="{ active: route.name === 'submit' }">Submit Job</RouterLink>
@@ -55,7 +56,7 @@ const handleLogout = () => auth.logout()
           </div>
 
           <!-- Mobile Menu Button -->
-          <button @click="mobileMenuOpen = !mobileMenuOpen" class="mobile-menu-btn">
+          <button @click="mobileMenuOpen = !mobileMenuOpen" class="mobile-menu-btn" aria-label="Toggle navigation">
             <svg v-if="!mobileMenuOpen" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <line x1="3" y1="12" x2="21" y2="12"/>
               <line x1="3" y1="6" x2="21" y2="6"/>
@@ -70,9 +71,10 @@ const handleLogout = () => auth.logout()
       </div>
 
       <!-- Mobile Navigation -->
-      <!-- TODO: Links -->
       <nav v-if="mobileMenuOpen" class="nav-mobile">
         <RouterLink to="/" @click="closeMobileMenu">Home</RouterLink>
+        <RouterLink to="/guide" @click="closeMobileMenu">Guide</RouterLink>
+        <RouterLink to="/contact" @click="closeMobileMenu">Contact</RouterLink>
         <template v-if="auth.state.isAuthenticated">
           <RouterLink to="/submit" @click="closeMobileMenu">Submit Job</RouterLink>
           <RouterLink to="/jobs" @click="closeMobileMenu">Jobs</RouterLink>
@@ -93,7 +95,17 @@ const handleLogout = () => auth.logout()
 
     <!-- Footer -->
     <footer class="global-footer">
-      <p>&copy; 2026 BioProfileKit (Justus Liebig University Giessen). Built for the bioinformatics research community.</p>
+      <p>&copy; {{ new Date().getFullYear() }} BioProfileKit. Built for the bioinformatics research community.<br>
+        Developed at the
+        <a href="https://www.uni-giessen.de" target="_blank" rel="noopener noreferrer">
+          Justus Liebig University Giessen (JLU)
+        </a>,
+        hosted on
+        <a href="https://www.denbi.de" target="_blank" rel="noopener noreferrer">
+          de.NBI
+        </a>
+        (German Network for Bioinformatics Infrastructure).
+      </p>
     </footer>
   </div>
 </template>
@@ -105,7 +117,7 @@ const handleLogout = () => auth.logout()
   flex-direction: column;
 }
 
-/* Global Header */
+/* ── Global Header ── */
 .global-header {
   border-bottom: 1px solid var(--color-border);
   background: var(--color-background);
@@ -130,6 +142,7 @@ const handleLogout = () => auth.logout()
   gap: 0.75rem;
   text-decoration: none;
   color: inherit;
+  flex-shrink: 0;
 }
 
 .logo-img {
@@ -162,19 +175,21 @@ const handleLogout = () => auth.logout()
   opacity: 0.7;
 }
 
-/* Desktop Navigation */
+/* ── Desktop Navigation ── */
 .nav-desktop {
   display: flex;
-  gap: 0.5rem;
+  gap: 0.25rem;
+  flex-wrap: nowrap;
 }
 
 .nav-desktop a {
-  padding: 0.5rem 1rem;
+  padding: 0.5rem 0.9rem;
   text-decoration: none;
   color: var(--color-text);
   border-radius: 6px;
   transition: all 0.2s;
-  font-size: 0.95rem;
+  font-size: 0.93rem;
+  white-space: nowrap;
 }
 
 .nav-desktop a:hover {
@@ -188,11 +203,24 @@ const handleLogout = () => auth.logout()
   font-weight: 600;
 }
 
-/* Header Actions */
+/* ── Header Actions ── */
 .header-actions {
   display: flex;
   align-items: center;
   gap: 0.5rem;
+  flex-shrink: 0;
+}
+
+.user-menu {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.username {
+  font-weight: 500;
+  color: var(--color-heading);
+  font-size: 0.9rem;
 }
 
 .mobile-menu-btn {
@@ -208,7 +236,7 @@ const handleLogout = () => auth.logout()
   justify-content: center;
 }
 
-/* Mobile Navigation */
+/* ── Mobile Navigation ── */
 .nav-mobile {
   display: none;
   flex-direction: column;
@@ -225,12 +253,18 @@ const handleLogout = () => auth.logout()
 }
 
 .nav-mobile a:hover,
-.nav-mobile a.active {
+.nav-mobile a.router-link-active {
   background: var(--color-background-soft);
   color: var(--color-primary);
 }
 
-/* Main Content */
+.mobile-auth {
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px dashed var(--color-border);
+}
+
+/* ── Main Content ── */
 .main-content {
   flex: 1;
   max-width: 1200px;
@@ -240,7 +274,7 @@ const handleLogout = () => auth.logout()
   box-sizing: border-box;
 }
 
-/* Footer */
+/* ── Footer ── */
 .global-footer {
   border-top: 1px solid var(--color-border);
   padding: 2rem;
@@ -305,6 +339,15 @@ const handleLogout = () => auth.logout()
 .btn-sm {
   padding: 0.4rem 0.8rem;
   font-size: 0.85rem;
+}
+
+.btn-primary {
+  background: var(--bpk-pink-primary);
+  color: white;
+}
+
+.btn-primary:hover {
+  background: var(--bpk-pink-hover);
 }
 
 .btn-outline {

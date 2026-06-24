@@ -1,11 +1,12 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { watch } from 'vue'
 import HomeView from '@/views/HomeView.vue'
+import GuideView from '@/views/GuideView.vue'
+import ContactView from '@/views/ContactView.vue'
 import SubmitJobView from '@/views/SubmitJobView.vue'
 import JobListView from '@/views/JobListView.vue'
 import JobView from '@/views/JobView.vue'
 import auth from '../auth'
-
 
 const router = createRouter({
     history: createWebHistory(import.meta.env.BASE_URL),
@@ -14,9 +15,19 @@ const router = createRouter({
             path: '/',
             name: 'home',
             component: HomeView,
-            meta: {
-                title: 'BioProfileKit - Home'
-            }
+            meta: { title: 'BioProfileKit - Home' }
+        },
+        {
+            path: '/guide',
+            name: 'guide',
+            component: GuideView,
+            meta: { title: 'Guide - BioProfileKit' }
+        },
+        {
+            path: '/contact',
+            name: 'contact',
+            component: ContactView,
+            meta: { title: 'Contact - BioProfileKit' }
         },
         {
             path: '/submit',
@@ -51,7 +62,7 @@ const router = createRouter({
             beforeEnter() {
                 window.location.href = '/api/docs'
             },
-            component: HomeView // Placeholder, will redirect
+            component: HomeView
         }
     ],
     scrollBehavior(to, _from, savedPosition) {
@@ -79,10 +90,7 @@ router.beforeEach(async (to, _from, next) => {
                 const stop = watch(
                     () => auth.state.loading,
                     (loading) => {
-                        if (!loading) {
-                            stop()
-                            resolve()
-                        }
+                        if (!loading) { stop(); resolve() }
                     }
                 )
             })
