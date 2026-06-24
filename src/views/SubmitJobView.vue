@@ -17,7 +17,7 @@ const errorMessage = ref('')
 
 const form = reactive({
   tax: false,
-  func: 'go' as 'go' | 'cog',
+  func: null as 'go' | 'cog' | null,
   targetColumn: '',
   kmer: 3,
   topN: 20
@@ -99,19 +99,19 @@ const handleSubmit = async () => {
 
     <div class="form-card">
       <div
-        class="upload-zone"
-        :class="{ dragging: isDragging, 'has-file': file }"
-        @dragover.prevent="isDragging = true"
-        @dragleave.prevent="isDragging = false"
-        @drop.prevent="handleDrop"
-        @click="openFileDialog"
+          class="upload-zone"
+          :class="{ dragging: isDragging, 'has-file': file }"
+          @dragover.prevent="isDragging = true"
+          @dragleave.prevent="isDragging = false"
+          @drop.prevent="handleDrop"
+          @click="openFileDialog"
       >
         <input
-          type="file"
-          ref="fileInput"
-          class="hidden-input"
-          accept=".csv,.tsv,.json,.txt"
-          @change="handleFileSelect"
+            type="file"
+            ref="fileInput"
+            class="hidden-input"
+            accept=".csv,.tsv,.json,.txt"
+            @change="handleFileSelect"
         />
 
         <div v-if="!file" class="upload-placeholder">
@@ -143,6 +143,7 @@ const handleSubmit = async () => {
         <div class="form-group">
           <label>Functional Analysis</label>
           <select v-model="form.func" class="form-control">
+            <option :value="null">None</option>
             <option value="go">Gene Ontology (GO)</option>
             <option value="cog">Clusters of Orthologous Groups (COG)</option>
           </select>
@@ -151,32 +152,32 @@ const handleSubmit = async () => {
         <div class="form-group">
           <label>Target Column <span class="optional">(Optional)</span></label>
           <input
-            type="text"
-            v-model="form.targetColumn"
-            class="form-control"
-            placeholder="e.g. 'peptide_seq'"
+              type="text"
+              v-model="form.targetColumn"
+              class="form-control"
+              placeholder="e.g. 'peptide_seq'"
           />
-          <small>Name of the column containing sequences.</small>
+          <small>Name of the column to use as target for multivariate analysis.</small>
         </div>
 
         <div class="form-group">
           <label>K-mer Size</label>
           <input
-            type="number"
-            v-model.number="form.kmer"
-            class="form-control"
-            min="1"
-            max="10"
+              type="number"
+              v-model.number="form.kmer"
+              class="form-control"
+              min="1"
+              max="10"
           />
         </div>
 
         <div class="form-group">
           <label>Top N Entries</label>
           <input
-            type="number"
-            v-model.number="form.topN"
-            class="form-control"
-            min="1"
+              type="number"
+              v-model.number="form.topN"
+              class="form-control"
+              min="1"
           />
         </div>
       </div>
@@ -184,9 +185,9 @@ const handleSubmit = async () => {
       <div class="form-actions">
         <div v-if="errorMessage" class="error-msg">{{ errorMessage }}</div>
         <button
-          @click="handleSubmit"
-          class="btn btn-primary submit-btn"
-          :disabled="isSubmitting || !file"
+            @click="handleSubmit"
+            class="btn btn-primary submit-btn"
+            :disabled="isSubmitting || !file"
         >
           {{ isSubmitting ? 'Submitting...' : 'Start Analysis' }}
         </button>
