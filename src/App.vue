@@ -341,15 +341,6 @@ const handleLogout = () => auth.logout()
   font-size: 0.85rem;
 }
 
-.btn-primary {
-  background: var(--bpk-pink-primary);
-  color: white;
-}
-
-.btn-primary:hover {
-  background: var(--bpk-pink-hover);
-}
-
 .btn-outline {
   background: transparent;
   border: 1px solid var(--color-primary);
