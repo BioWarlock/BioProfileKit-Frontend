@@ -11,7 +11,7 @@ const team: TeamMember[] = [
   {
     name: 'Sonja Diedrich',
     role: 'Lead Developer (Backend)',
-    orcid: '0000-0000-0000-0000',
+    orcid: '0009-0000-8875-1367',
   },
   {
     name: 'Maria Hansen',
