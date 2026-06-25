@@ -21,12 +21,12 @@ const team: TeamMember[] = [
   {
     name: 'Julian Hahnfeld',
     role: 'Developer and contributor — Physicochemical Properties & Metadata Validation',
-    orcid: '0000-0000-0000-0000',
+    orcid: '0000-0002-8784-9773',
   },
   {
     name: 'Felix Knopp',
     role: 'DevOps Engineer',
-    orcid: '0000-0000-0000-0000',
+    orcid: '0009-0002-3806-5363',
   },
 ]
 </script>
