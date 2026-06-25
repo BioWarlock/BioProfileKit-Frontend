@@ -3,6 +3,8 @@ import { watch } from 'vue'
 import HomeView from '@/views/HomeView.vue'
 import GuideView from '@/views/GuideView.vue'
 import ContactView from '@/views/ContactView.vue'
+import ImprintView from '@/views/ImprintView.vue'
+import TermsView from '@/views/TermsView.vue'
 import SubmitJobView from '@/views/SubmitJobView.vue'
 import JobListView from '@/views/JobListView.vue'
 import JobView from '@/views/JobView.vue'
@@ -28,6 +30,18 @@ const router = createRouter({
             name: 'contact',
             component: ContactView,
             meta: { title: 'Contact - BioProfileKit' }
+        },
+        {
+            path: '/imprint',
+            name: 'imprint',
+            component: ImprintView,
+            meta: { title: 'Imprint - BioProfileKit' }
+        },
+        {
+            path: '/terms',
+            name: 'terms',
+            component: TermsView,
+            meta: { title: 'Terms of Service - BioProfileKit' }
         },
         {
             path: '/submit',

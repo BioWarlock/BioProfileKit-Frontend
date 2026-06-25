@@ -43,7 +43,6 @@ const handleLogout = () => { closeUserMenu(); auth.logout() }
         <nav class="nav-desktop">
           <RouterLink to="/" :class="{ active: route.name === 'home' }">Home</RouterLink>
           <RouterLink to="/guide" :class="{ active: route.name === 'guide' }">Guide</RouterLink>
-          <RouterLink to="/contact" :class="{ active: route.name === 'contact' }">Contact</RouterLink>
 
           <template v-if="auth.state.isAuthenticated">
             <RouterLink to="/submit" :class="{ active: route.name === 'submit' }">Submit Job</RouterLink>
@@ -112,7 +111,6 @@ const handleLogout = () => { closeUserMenu(); auth.logout() }
       <nav v-if="mobileMenuOpen" class="nav-mobile">
         <RouterLink to="/" @click="closeMobileMenu">Home</RouterLink>
         <RouterLink to="/guide" @click="closeMobileMenu">Guide</RouterLink>
-        <RouterLink to="/contact" @click="closeMobileMenu">Contact</RouterLink>
         <template v-if="auth.state.isAuthenticated">
           <RouterLink to="/submit" @click="closeMobileMenu">Submit Job</RouterLink>
           <RouterLink to="/jobs" @click="closeMobileMenu">Jobs</RouterLink>
@@ -136,7 +134,6 @@ const handleLogout = () => { closeUserMenu(); auth.logout() }
       <RouterView />
     </main>
 
-    <!-- Footer -->
     <footer class="global-footer">
       <p>&copy; {{ new Date().getFullYear() }} BioProfileKit. Built for the bioinformatics research community.<br>
         Developed at the
@@ -149,6 +146,13 @@ const handleLogout = () => { closeUserMenu(); auth.logout() }
         </a>
         (German Network for Bioinformatics Infrastructure).
       </p>
+      <nav class="footer-links" aria-label="Legal">
+        <RouterLink to="/contact">Contact</RouterLink>
+        <span class="footer-sep" aria-hidden="true">|</span>
+        <RouterLink to="/imprint">Imprint</RouterLink>
+        <span class="footer-sep" aria-hidden="true">|</span>
+        <RouterLink to="/terms">Terms of Service</RouterLink>
+      </nav>
     </footer>
 
     <!-- Token Modal -->
@@ -410,7 +414,32 @@ const handleLogout = () => { closeUserMenu(); auth.logout() }
 }
 
 .global-footer p {
-  margin: 0;
+  margin: 0 0 0.75rem 0;
+}
+
+.footer-links {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  font-size: 0.85rem;
+}
+
+.footer-links a {
+  color: var(--color-text);
+  text-decoration: none;
+  opacity: 0.7;
+  transition: opacity 0.15s;
+}
+
+.footer-links a:hover {
+  opacity: 1;
+  color: var(--color-primary);
+}
+
+.footer-sep {
+  opacity: 0.35;
+  color: var(--color-text);
 }
 
 /* Responsive */
