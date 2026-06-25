@@ -2,17 +2,26 @@
 import { ref } from 'vue'
 import { RouterLink, RouterView, useRoute } from 'vue-router'
 import auth from './auth'
+import TokenModal from './components/TokenModal.vue'
 
 const route = useRoute()
 const mobileMenuOpen = ref(false)
+const userMenuOpen = ref(false)
+const tokenModalOpen = ref(false)
 
-const closeMobileMenu = () => {
-  mobileMenuOpen.value = false
+const closeMobileMenu = () => { mobileMenuOpen.value = false }
+
+const toggleUserMenu = () => { userMenuOpen.value = !userMenuOpen.value }
+const closeUserMenu = () => { userMenuOpen.value = false }
+
+const openTokenModal = () => {
+  userMenuOpen.value = false
+  tokenModalOpen.value = true
 }
 
 // Auth Actions
 const handleLogin = () => auth.login()
-const handleLogout = () => auth.logout()
+const handleLogout = () => { closeUserMenu(); auth.logout() }
 </script>
 
 <template>
@@ -45,12 +54,41 @@ const handleLogout = () => auth.logout()
         </nav>
 
         <div class="header-actions">
-          <div v-if="auth.state.isAuthenticated" class="user-menu">
-            <span class="username">
-              👤 {{ auth.state.user?.firstName || auth.state.user?.username || 'User' }}
-            </span>
-            <button @click="handleLogout" class="btn btn-sm btn-outline">Logout</button>
+          <!-- Authenticated: user dropdown -->
+          <div v-if="auth.state.isAuthenticated" class="user-menu" v-click-outside="closeUserMenu">
+            <button class="user-trigger" @click="toggleUserMenu" :aria-expanded="userMenuOpen">
+              <span class="user-avatar">{{ (auth.state.user?.firstName || auth.state.user?.username || 'U')[0].toUpperCase() }}</span>
+              <span class="username">{{ auth.state.user?.firstName || auth.state.user?.username || 'User' }}</span>
+              <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24"
+                   fill="none" stroke="currentColor" stroke-width="2.5"
+                   :style="{ transform: userMenuOpen ? 'rotate(180deg)' : 'rotate(0deg)', transition: 'transform 0.2s' }">
+                <polyline points="6 9 12 15 18 9"/>
+              </svg>
+            </button>
+
+            <div v-if="userMenuOpen" class="user-dropdown">
+              <button class="dropdown-item token-item" @click="openTokenModal">
+                <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24"
+                     fill="none" stroke="currentColor" stroke-width="2">
+                  <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+                  <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+                </svg>
+                Show Auth Token
+              </button>
+              <div class="dropdown-divider" />
+              <button class="dropdown-item logout-item" @click="handleLogout">
+                <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24"
+                     fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+                  <polyline points="16 17 21 12 16 7"/>
+                  <line x1="21" y1="12" x2="9" y2="12"/>
+                </svg>
+                Logout
+              </button>
+            </div>
           </div>
+
+          <!-- Not authenticated -->
           <div v-else>
             <button @click="handleLogin" class="btn btn-sm btn-primary">Login</button>
           </div>
@@ -82,7 +120,12 @@ const handleLogout = () => auth.logout()
         <a href="/api/docs" target="_blank">API Docs</a>
 
         <div class="mobile-auth">
-          <button v-if="auth.state.isAuthenticated" @click="handleLogout" class="btn btn-sm btn-outline full-width">Logout</button>
+          <template v-if="auth.state.isAuthenticated">
+            <button @click="() => { closeMobileMenu(); openTokenModal() }" class="btn btn-sm btn-outline full-width">
+              Show Auth Token
+            </button>
+            <button @click="handleLogout" class="btn btn-sm btn-outline full-width" style="margin-top: 0.5rem">Logout</button>
+          </template>
           <button v-else @click="handleLogin" class="btn btn-sm btn-primary full-width">Login</button>
         </div>
       </nav>
@@ -107,6 +150,9 @@ const handleLogout = () => auth.logout()
         (German Network for Bioinformatics Infrastructure).
       </p>
     </footer>
+
+    <!-- Token Modal -->
+    <TokenModal v-if="tokenModalOpen" @close="tokenModalOpen = false" />
   </div>
 </template>
 
@@ -211,16 +257,95 @@ const handleLogout = () => auth.logout()
   flex-shrink: 0;
 }
 
+/* ── User Menu / Dropdown ── */
 .user-menu {
+  position: relative;
+}
+
+.user-trigger {
   display: flex;
   align-items: center;
-  gap: 1rem;
+  gap: 0.5rem;
+  padding: 0.35rem 0.7rem 0.35rem 0.4rem;
+  background: var(--color-background-soft);
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  cursor: pointer;
+  color: var(--color-heading);
+  font-size: 0.88rem;
+  font-weight: 500;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.user-trigger:hover {
+  background: var(--color-background-mute, #eee);
+  border-color: var(--color-primary);
+}
+
+.user-avatar {
+  width: 26px;
+  height: 26px;
+  background: var(--color-primary);
+  color: #fff;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.75rem;
+  font-weight: 700;
+  flex-shrink: 0;
 }
 
 .username {
   font-weight: 500;
   color: var(--color-heading);
   font-size: 0.9rem;
+}
+
+.user-dropdown {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  background: var(--color-background);
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  min-width: 185px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+  z-index: 200;
+  overflow: hidden;
+}
+
+.dropdown-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.65rem 1rem;
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 0.86rem;
+  color: var(--color-text);
+  text-align: left;
+  transition: background 0.15s;
+}
+
+.dropdown-item:hover {
+  background: var(--color-background-soft);
+}
+
+.token-item:hover {
+  color: var(--color-primary);
+}
+
+.logout-item:hover {
+  color: #dc2626;
+}
+
+.dropdown-divider {
+  height: 1px;
+  background: var(--color-border);
+  margin: 0;
 }
 
 .mobile-menu-btn {
@@ -322,18 +447,10 @@ const handleLogout = () => auth.logout()
     width: 40px;
     height: 40px;
   }
-}
 
-.user-menu {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-}
-
-.username {
-  font-weight: 500;
-  color: var(--color-heading);
-  font-size: 0.9rem;
+  .username {
+    display: none;
+  }
 }
 
 .btn-sm {
@@ -358,12 +475,6 @@ const handleLogout = () => auth.logout()
   height: 50vh;
   color: var(--color-text);
   font-size: 1.2rem;
-}
-
-.mobile-auth {
-  margin-top: 1rem;
-  padding-top: 1rem;
-  border-top: 1px dashed var(--color-border);
 }
 
 .full-width {
