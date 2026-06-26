@@ -34,6 +34,52 @@ const reportCache   = ref<Record<string, string | null>>({})
 const reportLoading = ref(false)
 const reportError   = ref(false)
 
+/**
+ * Post-process a raw report HTML string before injecting it into the iframe:
+ *
+ * 1. Remove the colorblind toggle pill (#cbPill) — styling is handled by the
+ *    BPK frontend theme and the floating button is redundant inside an iframe.
+ *
+ * 2. Rewrite internal report links (numeric_data.html, columns.html,
+ *    general_statistics.html) so they open in the parent window via
+ *    postMessage instead of navigating the srcdoc iframe, which would try to
+ *    render the BPK frontend shell inside the tab.
+ */
+const REPORT_LINK_MAP: Record<string, string> = {
+  'numeric_data.html':       'overview',
+  'columns.html':            'columns',
+  'general_statistics.html': 'multivariate',
+}
+
+function patchReportHtml(html: string): string {
+  const parser = new DOMParser()
+  const doc    = parser.parseFromString(html, 'text/html')
+
+  // 1. Remove colorblind pill
+  doc.getElementById('cbPill')?.remove()
+
+  // 2. Inject link-intercept script
+  const tabMap = JSON.stringify(REPORT_LINK_MAP)
+  const script = doc.createElement('script')
+  script.textContent = `
+(function () {
+  var tabMap = ${tabMap};
+  document.addEventListener('click', function (e) {
+    var anchor = e.target.closest('a[href]');
+    if (!anchor) return;
+    var tab = tabMap[anchor.getAttribute('href')];
+    if (tab) {
+      e.preventDefault();
+      window.parent.postMessage({ type: 'bpk-navigate', tab: tab }, '*');
+    }
+  });
+})();
+`
+  doc.body.appendChild(script)
+
+  return '<!DOCTYPE html>' + doc.documentElement.outerHTML
+}
+
 const loadReport = async (tab: Tab) => {
   if (tab === 'details' || tab === 'log') return
   if (tab in reportCache.value) return
@@ -46,7 +92,7 @@ const loadReport = async (tab: Tab) => {
 
   try {
     const html = await fetchReportHtml(jobId, filename)
-    reportCache.value[tab] = html
+    reportCache.value[tab] = html !== null ? patchReportHtml(html) : null
     if (html === null) reportError.value = true
   } finally {
     reportLoading.value = false
@@ -147,9 +193,21 @@ onMounted(async () => {
 
   if (activeTab.value === 'log') loadLog()
   else loadReport(activeTab.value)
+
+  window.addEventListener('message', onIframeMessage)
 })
 
-onUnmounted(() => { if (pollInterval !== undefined) clearInterval(pollInterval) })
+onUnmounted(() => {
+  if (pollInterval !== undefined) clearInterval(pollInterval)
+  window.removeEventListener('message', onIframeMessage)
+})
+
+function onIframeMessage(event: MessageEvent) {
+  if (event.data?.type === 'bpk-navigate') {
+    const tab = event.data.tab as Tab
+    if (VALID_TABS.includes(tab)) navigateTo(tab)
+  }
+}
 
 // ── Download ──────────────────────────────────────────────────────────────────
 const handleDownload = async () => {
