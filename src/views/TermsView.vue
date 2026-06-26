@@ -122,6 +122,28 @@
       </section>
 
       <section class="legal-section">
+        <h3>Software License</h3>
+        <p>
+          The BioProfileKit source code is released under the
+          <strong>MIT License</strong>. You are free to use, copy, modify, merge,
+          publish, distribute, sublicense, and/or sell copies of the software,
+          subject to the conditions of that license.
+        </p>
+        <p>
+          The MIT License applies to the source code only and does not grant any
+          rights to use the BioProfileKit name, logo, or branding, nor does it
+          imply endorsement of derivative works by Justus Liebig University
+          Giessen or the de.NBI network.
+        </p>
+        <p>
+          The full license text is available in the
+          <a href="https://github.com/BioWarlock" target="_blank" rel="noopener noreferrer">
+            BioWarlock GitHub organisation
+          </a>.
+        </p>
+      </section>
+
+      <section class="legal-section">
         <h3>Changes to These Terms</h3>
         <p>
           We reserve the right to update these Terms of Service at any time.
