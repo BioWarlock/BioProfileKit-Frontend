@@ -15,6 +15,12 @@ const isDragging = ref(false)
 const isSubmitting = ref(false)
 const errorMessage = ref('')
 
+// Column detection
+const detectedColumns    = ref<string[]>([])
+const columnsLoading     = ref(false)
+const noHeaderDetected   = ref(false)  // first row looks like data, not a header
+const generatedHeader    = ref(false)  // header exists but looks auto-generated (e.g. gene_0, gene_1)
+
 const form = reactive({
   tax: false,
   func: null as 'go' | 'cog' | null,
@@ -28,8 +34,156 @@ const openFileDialog = () => {
 }
 
 const clearFile = () => {
-  file.value = null
-  errorMessage.value = ''
+  file.value             = null
+  detectedColumns.value  = []
+  noHeaderDetected.value = false
+  generatedHeader.value  = false
+  form.targetColumn      = ''
+  errorMessage.value     = ''
+}
+
+// ── Column header detection ───────────────────────────────────────────────────
+/**
+ * Heuristic: decide whether a list of parsed tokens looks like column headers
+ * or like a data row. Returns a confidence score 0–1 (>= 0.5 = likely header).
+ *
+ * Signals FOR header:   unique values, non-numeric, no empty fields,
+ *                       reasonable identifier length, no typical data patterns.
+ * Signals AGAINST header: all/mostly numeric, empty fields, duplicates,
+ *                         looks like DNA/protein sequence data.
+ */
+type HeaderDetectionResult = 'valid' | 'generated' | 'none'
+
+function looksLikeHeader(tokens: string[]): HeaderDetectionResult {
+  if (tokens.length === 0) return 'none'
+
+  // JSON keys are always real headers — caller handles this separately
+  let score = 0
+  const n   = tokens.length
+
+  // 1. Uniqueness — duplicates are a strong sign of data, not headers
+  const unique = new Set(tokens).size
+  if (unique === n)          score += 2
+  else if (unique < n * 0.8) score -= 3
+
+  // 2. Empty fields — headers should not have blanks.
+  //    An empty *first* token specifically indicates a pandas-style index
+  //    column with no header name (e.g. ",gene_0,gene_1,...").
+  const empty = tokens.filter(t => t === '').length
+  if (empty === 0)    score += 1
+  if (tokens[0] === '') score -= 4   // pandas index — very strong signal against
+  else if (empty > 0) score -= 2 * empty
+
+  // 3. Numeric ratio — data rows tend to be mostly numbers
+  const isNumeric = (s: string) => s !== '' && !isNaN(Number(s))
+  const numericCount = tokens.filter(isNumeric).length
+  const numericRatio = numericCount / n
+  if (numericRatio === 0)        score += 2
+  else if (numericRatio < 0.25)  score += 1
+  else if (numericRatio > 0.75)  score -= 3
+  else                           score -= 1
+
+  // 4. Reasonable identifier length (2–60 chars), not too short or too long
+  const reasonable = tokens.filter(t => t.length >= 2 && t.length <= 60).length
+  score += (reasonable / n) * 2
+
+  // 5. Sequence-like values (all caps A/C/G/T/U or amino acid single-letter)
+  const seqPattern = /^[ACGTURYSWKMBDHVN]+$/i
+  const aaPattern  = /^[ACDEFGHIKLMNPQRSTVWY]+$/i
+  const seqLike = tokens.filter(t => t.length > 4 && (seqPattern.test(t) || aaPattern.test(t))).length
+  if (seqLike / n > 0.5) score -= 2
+
+  // 6. Contains at least some tokens with word characters (letters + underscores)
+  const wordLike = tokens.filter(t => /[a-zA-Z_]/.test(t)).length
+  score += (wordLike / n) * 2
+
+  // 7. Auto-enumeration pattern — e.g. gene_0, gene_1, gene_2 or col0, col1, col2.
+  //    Real headers are rarely auto-numbered; this is almost always generated data.
+  //    Sample up to 50 tokens spread evenly across the row for wide files.
+  //    Note: with very wide files the sample won't have *consecutive* indices, so
+  //    we check monotonic order (always ascending) instead of gap-of-1.
+  const sample = n > 50
+      ? Array.from({ length: 50 }, (_, i) => tokens[Math.round(i * (n - 1) / 49)])
+      : tokens
+  const enumPattern = /^(.+?)(\d+)$/
+  const enumGroups = new Map<string, number[]>()
+  for (const t of sample) {
+    const m = t.match(enumPattern)
+    if (m) {
+      const prefix = m[1]
+      const num    = parseInt(m[2], 10)
+      if (!enumGroups.has(prefix)) enumGroups.set(prefix, [])
+      enumGroups.get(prefix)!.push(num)
+    }
+  }
+  for (const [, nums] of enumGroups) {
+    // Need at least 10 % of the sample — or 3 tokens minimum — to avoid false positives
+    if (nums.length < Math.max(3, sample.length * 0.1)) continue
+    // Check monotonic ascending order (works even when sample skips indices)
+    let monotonic = 0
+    for (let i = 1; i < nums.length; i++) {
+      if (nums[i] > nums[i - 1]) monotonic++
+    }
+    if (monotonic >= (nums.length - 1) * 0.8) {
+      // Pattern matches — treat as auto-generated if score would otherwise pass
+      if (score >= 2) return 'generated'
+      score -= 4
+      break
+    }
+  }
+
+  if (score >= 2) return 'valid'
+  return 'none'
+}
+
+/**
+ * Reads in 64 KB chunks until the first newline is found (max 1 MB),
+ * parses the header row, and validates it with looksLikeHeader().
+ * Returns an empty array if no valid header is detected.
+ * JSON keys are always treated as headers.
+ */
+async function detectColumns(f: File): Promise<{ cols: string[]; result: HeaderDetectionResult }> {
+  const ext = f.name.split('.').pop()?.toLowerCase()
+
+  if (ext === 'json') {
+    try {
+      const text   = await f.text()
+      const parsed = JSON.parse(text)
+      if (Array.isArray(parsed) && parsed.length > 0 && typeof parsed[0] === 'object')
+        return { cols: Object.keys(parsed[0]), result: 'valid' }
+      if (typeof parsed === 'object' && !Array.isArray(parsed))
+        return { cols: Object.keys(parsed), result: 'valid' }
+    } catch { /* fall through */ }
+    return { cols: [], result: 'none' }
+  }
+
+  // CSV / TSV / TXT — read in 64 KB chunks until a newline is found, max 1 MB
+  const MAX_BYTES = 1024 * 1024  // 1 MB safety net
+  const CHUNK     = 65536         // 64 KB per step
+
+  let offset    = 0
+  let firstLine = ''
+
+  while (offset < Math.min(f.size, MAX_BYTES)) {
+    const chunk = await f.slice(offset, offset + CHUNK).text()
+    const nl    = chunk.indexOf('\n')
+    if (nl !== -1) {
+      firstLine += chunk.slice(0, nl)
+      break
+    }
+    firstLine += chunk
+    offset    += CHUNK
+  }
+
+  firstLine = firstLine.trim()
+  if (!firstLine) return { cols: [], result: 'none' }
+
+  // Detect delimiter: tab wins if present, otherwise comma
+  const delimiter = firstLine.includes('\t') ? '\t' : ','
+  const tokens    = firstLine.split(delimiter).map(h => h.trim().replace(/^["']|["']$/g, ''))
+
+  const result = looksLikeHeader(tokens)
+  return { cols: result === 'valid' ? tokens : [], result }
 }
 
 // File Handling
@@ -45,17 +199,37 @@ const handleFileSelect = (e: Event) => {
   const target = e.target as HTMLInputElement
   if (target.files && target.files.length > 0) {
     validateAndSetFile(target.files[0])
-    // optional: input reset, damit gleiche Datei erneut ausgewählt werden kann
+    // Reset so the same file can be re-selected
     target.value = ''
   }
 }
 
-const validateAndSetFile = (selectedFile: File) => {
-  if (selectedFile.name.match(/\.(csv|tsv|txt|json)$/i)) {
-    file.value = selectedFile
-    errorMessage.value = ''
-  } else {
+const validateAndSetFile = async (selectedFile: File) => {
+  if (!selectedFile.name.match(/\.(csv|tsv|txt|json)$/i)) {
     errorMessage.value = 'Invalid file format. Please upload .csv, .tsv, .txt, or .json.'
+    return
+  }
+
+  file.value = selectedFile
+  errorMessage.value    = ''
+  form.targetColumn     = ''
+  detectedColumns.value  = []
+  noHeaderDetected.value = false
+  generatedHeader.value  = false
+
+  columnsLoading.value = true
+  try {
+    const { cols, result } = await detectColumns(selectedFile)
+    detectedColumns.value  = cols
+    // Only flag states for delimited formats where we could read the file.
+    // JSON always has valid keys.
+    const ext = selectedFile.name.split('.').pop()?.toLowerCase()
+    if (ext !== 'json') {
+      if (result === 'none')      noHeaderDetected.value = true
+      if (result === 'generated') generatedHeader.value  = true
+    }
+  } finally {
+    columnsLoading.value = false
   }
 }
 
@@ -151,13 +325,85 @@ const handleSubmit = async () => {
 
         <div class="form-group">
           <label>Target Column <span class="optional">(Optional)</span></label>
+
+          <!-- Spinner while parsing -->
+          <div v-if="columnsLoading" class="columns-loading">
+            <span class="spinner-xs" /> Detecting columns…
+          </div>
+
+          <!-- Columns detected: native select for ≤50 cols, datalist autocomplete for more -->
+          <template v-else-if="detectedColumns.length > 0">
+            <select
+                v-if="detectedColumns.length <= 50"
+                v-model="form.targetColumn"
+                class="form-control"
+            >
+              <option value="">— None —</option>
+              <option v-for="col in detectedColumns" :key="col" :value="col">{{ col }}</option>
+            </select>
+            <template v-else>
+              <input
+                  type="text"
+                  v-model="form.targetColumn"
+                  list="bpk-col-list"
+                  class="form-control"
+                  placeholder="Type to filter columns…"
+                  autocomplete="off"
+              />
+              <datalist id="bpk-col-list">
+                <option v-for="col in detectedColumns" :key="col" :value="col" />
+              </datalist>
+              <small class="col-count-hint">{{ detectedColumns.length }} columns detected — type to filter</small>
+            </template>
+          </template>
+
+          <!-- Generated / auto-numbered header hint -->
+          <div v-else-if="generatedHeader" class="generated-header-hint">
+            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24"
+                 fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+              <line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
+            </svg>
+            Column names appear to be auto-generated (e.g. <code>gene_0</code>, <code>gene_1</code>…).
+            The dropdown was skipped — too many columns to select usefully.
+            Enter the target column name manually if needed.
+            <input
+                type="text"
+                v-model="form.targetColumn"
+                class="form-control"
+                style="margin-top: 0.5rem"
+                placeholder="Enter column name manually"
+            />
+          </div>
+
+          <!-- No-header hint -->
+          <div v-else-if="noHeaderDetected" class="no-header-hint">
+            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24"
+                 fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/>
+              <line x1="12" y1="16" x2="12.01" y2="16"/>
+            </svg>
+            No column headers detected. The first row appears to be data, not a header.
+            Enter the target column name manually if needed.
+            <input
+                type="text"
+                v-model="form.targetColumn"
+                class="form-control"
+                style="margin-top: 0.5rem"
+                placeholder="Enter column name manually"
+            />
+          </div>
+
+          <!-- Fallback free-text input (no file yet, or unreadable format) -->
           <input
+              v-else
               type="text"
               v-model="form.targetColumn"
               class="form-control"
-              placeholder="e.g. 'peptide_seq'"
+              :placeholder="file ? 'Could not detect columns — enter manually' : 'Upload a file to detect columns'"
           />
-          <small>Name of the column to use as target for multivariate analysis.</small>
+
+          <small>Column to use as target for multivariate analysis.</small>
         </div>
 
         <div class="form-group">
@@ -410,4 +656,85 @@ input:checked + .slider:before {
   width: 100%;
   text-align: center;
 }
+
+.columns-loading {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.85rem;
+  color: var(--color-text);
+  opacity: 0.7;
+  padding: 0.6rem 0;
+}
+
+.generated-header-hint {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  font-size: 0.82rem;
+  color: #9a3412;
+  background: #fff7ed;
+  border: 1px solid #fdba74;
+  border-radius: 6px;
+  padding: 0.6rem 0.75rem;
+  line-height: 1.5;
+}
+
+.generated-header-hint svg {
+  flex-shrink: 0;
+  align-self: flex-start;
+  margin-top: 0.15rem;
+  color: #ea580c;
+  display: inline;
+  margin-right: 0.25rem;
+}
+
+.generated-header-hint code {
+  font-family: 'JetBrains Mono', 'Fira Code', monospace;
+  font-size: 0.8rem;
+  background: rgba(234, 88, 12, 0.1);
+  padding: 0.05rem 0.3rem;
+  border-radius: 3px;
+}
+
+.no-header-hint {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  font-size: 0.82rem;
+  color: #92400e;
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  border-radius: 6px;
+  padding: 0.6rem 0.75rem;
+  line-height: 1.5;
+}
+
+.no-header-hint svg {
+  flex-shrink: 0;
+  align-self: flex-start;
+  margin-top: 0.15rem;
+  color: #d97706;
+  display: inline;
+  margin-right: 0.25rem;
+}
+
+.col-count-hint {
+  font-size: 0.78rem;
+  color: var(--color-text);
+  opacity: 0.6;
+}
+
+.spinner-xs {
+  display: inline-block;
+  width: 13px;
+  height: 13px;
+  border: 2px solid var(--color-border);
+  border-top-color: var(--color-primary);
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+  flex-shrink: 0;
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
 </style>
