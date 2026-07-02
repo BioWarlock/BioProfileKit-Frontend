@@ -30,6 +30,21 @@ const navigateTo = (tab: Tab) => {
 }
 
 // ── Report iframe cache ───────────────────────────────────────────────────────
+//
+// Firefox fixes applied in patchReportHtml:
+//
+// 1. cbPill: remove both the #cbPill element and the inline <script> that
+//    calls pill.addEventListener() — Firefox throws "pill is null" when the
+//    element is gone but the script still runs. Chrome/Safari swallow it.
+//
+// 2. scripts.js: fetchReportHtml() rewrites the src to an absolute URL, but
+//    Firefox won't send auth headers for sub-resource requests from
+//    about:srcdoc. We pre-fetch the file with auth and inline it instead.
+//
+// 3. FOUC: CDN stylesheet <link> tags block layout in Firefox while loading.
+//    We switch them to async loading (media trick) and hide <body> until all
+//    sheets have fired their load event to prevent flash of unstyled content.
+//
 const reportCache   = ref<Record<string, string | null>>({})
 const reportLoading = ref(false)
 const reportError   = ref(false)
@@ -51,17 +66,65 @@ const REPORT_LINK_MAP: Record<string, string> = {
   'general_statistics.html': 'multivariate',
 }
 
-function patchReportHtml(html: string): string {
+function patchReportHtml(html: string, scriptsJsContent: string | null): string {
   const parser = new DOMParser()
   const doc    = parser.parseFromString(html, 'text/html')
 
-  // 1. Remove colorblind pill
+  // 1. Remove #cbPill + #cbLabel elements and the inline <script> that
+  //    references them — pill.addEventListener() throws "pill is null" in
+  //    Firefox when the element has already been removed.
   doc.getElementById('cbPill')?.remove()
+  doc.getElementById('cbLabel')?.remove()
+  doc.querySelectorAll('script:not([src])').forEach(el => {
+    if (el.textContent?.includes('cbPill')) el.remove()
+  })
 
-  // 2. Inject link-intercept script
+  // 2. Replace <script src=".../scripts.js"> with an inline block so Firefox
+  //    doesn't need to make an authenticated sub-resource request from
+  //    about:srcdoc (which it refuses, returning 401).
+  doc.querySelectorAll('script[src]').forEach(el => {
+    if ((el.getAttribute('src') ?? '').includes('scripts.js')) {
+      const inline = doc.createElement('script')
+      inline.textContent = scriptsJsContent ?? ''
+      el.replaceWith(inline)
+    }
+  })
+
+  // 3. Switch CDN stylesheet <link> tags to async (non-blocking) loading.
+  //    Firefox reports FOUC when layout is forced before external stylesheets
+  //    finish loading inside srcdoc iframes. Pattern: media="print" now,
+  //    switch to "all" on load. Body is hidden until all sheets are ready.
+  let pendingSheets = 0
+  doc.querySelectorAll('link[rel="stylesheet"]').forEach(el => {
+    const href = el.getAttribute('href') ?? ''
+    if (!href.startsWith('http')) return
+    pendingSheets++
+    el.setAttribute('media', 'print')
+    el.setAttribute('onload', "this.media='all'")
+  })
+
+  if (pendingSheets > 0) {
+    doc.body.style.visibility = 'hidden'
+    const unhideScript = doc.createElement('script')
+    unhideScript.textContent = `
+(function () {
+  var total  = ${pendingSheets};
+  var loaded = 0;
+  function onSheet() { if (++loaded >= total) document.body.style.visibility = ''; }
+  document.querySelectorAll('link[rel="stylesheet"][media="print"]').forEach(function (el) {
+    if (el.sheet) { onSheet(); }
+    else          { el.addEventListener('load', onSheet, { once: true }); }
+  });
+  setTimeout(function () { document.body.style.visibility = ''; }, 3000);
+})();
+`
+    doc.head.appendChild(unhideScript)
+  }
+
+  // 4. Inject link-intercept script (postMessage → parent tab navigation)
   const tabMap = JSON.stringify(REPORT_LINK_MAP)
-  const script = doc.createElement('script')
-  script.textContent = `
+  const navScript = doc.createElement('script')
+  navScript.textContent = `
 (function () {
   var tabMap = ${tabMap};
   document.addEventListener('click', function (e) {
@@ -75,9 +138,27 @@ function patchReportHtml(html: string): string {
   });
 })();
 `
-  doc.body.appendChild(script)
+  doc.body.appendChild(navScript)
 
   return '<!DOCTYPE html>' + doc.documentElement.outerHTML
+}
+
+// Shared cache for inlined scripts.js — fetched once, reused across all tabs.
+// 'failed' sentinel prevents retrying a known-bad fetch on every tab switch.
+const scriptsJsCache = ref<string | null | 'failed'>(null)
+
+const fetchScriptsJs = async (): Promise<string | null> => {
+  if (scriptsJsCache.value === 'failed') return null
+  if (scriptsJsCache.value !== null) return scriptsJsCache.value as string
+  try {
+    const resp = await fetchWithAuth(`/api/jobs/${jobId}/view/static/js/scripts.js`)
+    if (!resp.ok) { scriptsJsCache.value = 'failed'; return null }
+    scriptsJsCache.value = await resp.text()
+    return scriptsJsCache.value
+  } catch {
+    scriptsJsCache.value = 'failed'
+    return null
+  }
 }
 
 const loadReport = async (tab: Tab) => {
@@ -91,8 +172,11 @@ const loadReport = async (tab: Tab) => {
   reportError.value   = false
 
   try {
-    const html = await fetchReportHtml(jobId, filename)
-    reportCache.value[tab] = html !== null ? patchReportHtml(html) : null
+    const [html, scriptsJs] = await Promise.all([
+      fetchReportHtml(jobId, filename),
+      fetchScriptsJs(),
+    ])
+    reportCache.value[tab] = html !== null ? patchReportHtml(html, scriptsJs) : null
     if (html === null) reportError.value = true
   } finally {
     reportLoading.value = false
@@ -544,7 +628,7 @@ const logLines = computed(() => {
         <iframe
             v-else-if="reportCache[activeTab]"
             class="report-iframe"
-            sandbox="allow-scripts allow-same-origin"
+            sandbox="allow-scripts"
             :srcdoc="reportCache[activeTab]!"
             title="BioProfileKit Report"
         ></iframe>
