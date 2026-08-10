@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted, computed, watch } from 'vue'
+import { ref, onMounted, onUnmounted, computed, watch, h, defineComponent, type VNode } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { getJob, downloadJobResults, fetchReportHtml, fetchWithAuth, REPORT_FILES } from '../api/jobs'
 import type { BioProfileKitResponse } from '../api/jobs'
@@ -372,6 +372,82 @@ interface TreeNode {
   tabLink?: Tab
 }
 
+// Recursive renderer for a single tree node (and, transitively, its
+// children). Defined inline via h()/defineComponent instead of a separate
+// SFC so the recursion stays self-contained in this file — Vue allows a
+// component to reference itself in its own render function.
+const TreeNodeItem = defineComponent({
+  name: 'TreeNodeItem',
+  props: {
+    node: { type: Object as () => TreeNode, required: true },
+  },
+  emits: ['open-tab'],
+  setup(props, { emit }) {
+    return (): VNode | VNode[] => {
+      const node = props.node
+
+      const icon = node.isDir
+          ? h('svg', { class: 'tree-svg-icon folder', xmlns: 'http://www.w3.org/2000/svg', viewBox: '0 0 20 20', fill: 'currentColor' }, [
+            h('path', { d: 'M2 6a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6z' }),
+          ])
+          : h('svg', { class: 'tree-svg-icon file', xmlns: 'http://www.w3.org/2000/svg', viewBox: '0 0 20 20', fill: 'currentColor' }, [
+            h('path', {
+              'fill-rule': 'evenodd',
+              d: 'M4 4a2 2 0 0 1 2-2h4.586A2 2 0 0 1 12 2.586L15.414 6A2 2 0 0 1 16 7.414V16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4z',
+              'clip-rule': 'evenodd',
+            }),
+          ])
+
+      const label = node.isDir
+          ? h('span', { class: 'tree-name' }, `${node.name}/`)
+          : node.tabLink
+              ? h('button', { class: 'tree-link', onClick: () => emit('open-tab', node.tabLink) }, [
+                node.name,
+                h('span', { class: 'tree-badge' }, 'Open in viewer'),
+              ])
+              : h('span', { class: 'tree-name' }, node.name)
+
+      const li: VNode = h(
+          'li',
+          { class: ['tree-item', { 'tree-dir': node.isDir, 'tree-linked': !!node.tabLink }] },
+          [icon, label],
+      )
+
+      if (!node.isDir || node.children.length === 0) return li
+
+      const childList: VNode = h(
+          'ul',
+          { class: 'tree-list tree-nested' },
+          node.children.map(child =>
+              h(TreeNodeItem, {
+                key: child.fullPath,
+                node: child,
+                onOpenTab: (tab: string) => emit('open-tab', tab),
+              }),
+          ),
+      )
+
+      // Fragment: <li> and its children <ul> as siblings, not nested inside
+      // the <li> — matches the .tree-nested indentation/border styling.
+      return [li, childList]
+    }
+  },
+})
+
+// The results tree should only surface reports and the log — not the CSS/JS
+// bundled with the HTML reports. Those assets are still served (the srcdoc
+// iframe fetches them via /view/static/... and they're included in the ZIP
+// download), they just don't need to clutter the tree.
+const HIDDEN_PATH_PREFIXES = ['renders/static/']
+const HIDDEN_EXTENSIONS    = ['.css', '.js']
+
+function isVisibleResultFile(filePath: string): boolean {
+  if (HIDDEN_PATH_PREFIXES.some(prefix => filePath.startsWith(prefix))) return false
+  const dotIdx = filePath.lastIndexOf('.')
+  const ext = dotIdx > -1 ? filePath.slice(dotIdx).toLowerCase() : ''
+  return !HIDDEN_EXTENSIONS.includes(ext)
+}
+
 const fileTree = computed((): TreeNode[] => {
   if (!job.value?.files) return []
 
@@ -393,7 +469,7 @@ const fileTree = computed((): TreeNode[] => {
     return node
   }
 
-  for (const filePath of job.value.files) {
+  for (const filePath of job.value.files.filter(isVisibleResultFile)) {
     const parts    = filePath.split('/')
     const name     = parts[parts.length - 1]
     const dirPath  = parts.slice(0, -1).join('/')
@@ -570,40 +646,12 @@ const logLines = computed(() => {
                 <span class="tree-folder-name">{{ job.job_id.slice(0, 8) }}_renders</span>
               </div>
               <ul class="tree-list">
-                <template v-for="node in fileTree" :key="node.fullPath">
-                  <!-- Directory -->
-                  <li v-if="node.isDir" class="tree-item tree-dir">
-                    <svg class="tree-svg-icon folder" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor"><path d="M2 6a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6z"/></svg>
-                    <span class="tree-name">{{ node.name }}/</span>
-                    <!-- Children as sibling list, not nested inside li -->
-                  </li>
-                  <ul v-if="node.isDir" class="tree-list tree-nested">
-                    <li v-for="child in node.children" :key="child.fullPath"
-                        class="tree-item"
-                        :class="{ 'tree-linked': child.tabLink }">
-                      <svg class="tree-svg-icon file" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M4 4a2 2 0 0 1 2-2h4.586A2 2 0 0 1 12 2.586L15.414 6A2 2 0 0 1 16 7.414V16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4z" clip-rule="evenodd"/></svg>
-                      <button v-if="child.tabLink"
-                              class="tree-link"
-                              @click="navigateTo(child.tabLink!)">
-                        {{ child.name }}
-                        <span class="tree-badge">Open in viewer</span>
-                      </button>
-                      <span v-else class="tree-name">{{ child.name }}</span>
-                    </li>
-                  </ul>
-                  <!-- Root-level file -->
-                  <li v-if="!node.isDir" class="tree-item"
-                      :class="{ 'tree-linked': node.tabLink }">
-                    <svg class="tree-svg-icon file" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M4 4a2 2 0 0 1 2-2h4.586A2 2 0 0 1 12 2.586L15.414 6A2 2 0 0 1 16 7.414V16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4z" clip-rule="evenodd"/></svg>
-                    <button v-if="node.tabLink"
-                            class="tree-link"
-                            @click="navigateTo(node.tabLink!)">
-                      {{ node.name }}
-                      <span class="tree-badge">Open in viewer</span>
-                    </button>
-                    <span v-else class="tree-name">{{ node.name }}</span>
-                  </li>
-                </template>
+                <TreeNodeItem
+                    v-for="node in fileTree"
+                    :key="node.fullPath"
+                    :node="node"
+                    @open-tab="(tab) => navigateTo(tab as Tab)"
+                />
               </ul>
             </div>
 
@@ -851,27 +899,36 @@ const logLines = computed(() => {
 
 .tree-folder-name { font-family: monospace; }
 
-.tree-svg-icon {
+/*
+ * The nodes below (.tree-item, .tree-svg-icon, .tree-name, .tree-link, ...)
+ * are rendered by TreeNodeItem via h()/defineComponent, not compiled from
+ * this file's own <template>. Vue's scoped-CSS attribute is only applied to
+ * elements the SFC compiler sees directly, so a bare ".tree-svg-icon" rule
+ * never matches them and icon sizing/colors silently fall back to browser
+ * defaults. :deep() reaches into that child-rendered markup while staying
+ * scoped to .file-tree.
+ */
+.file-tree :deep(.tree-svg-icon) {
   flex-shrink: 0;
   width: 15px;
   height: 15px;
 }
 
-.tree-svg-icon.folder { color: var(--bpk-blue-mid, #0F65A0); }
-.tree-svg-icon.file   { color: var(--color-text); opacity: 0.5; }
+.file-tree :deep(.tree-svg-icon.folder) { color: var(--bpk-blue-mid, #0F65A0); }
+.file-tree :deep(.tree-svg-icon.file)   { color: var(--color-text); opacity: 0.5; }
 
-.tree-list {
+.file-tree :deep(.tree-list) {
   list-style: none;
   padding: 0;
   margin: 0 0 0 1rem;
   border-left: 1px dashed var(--color-border);
 }
 
-.tree-nested {
+.file-tree :deep(.tree-nested) {
   margin-left: 1.5rem;
 }
 
-.tree-item {
+.file-tree :deep(.tree-item) {
   display: flex;
   align-items: center;
   gap: 0.4rem;
@@ -879,7 +936,7 @@ const logLines = computed(() => {
   border-radius: 4px;
 }
 
-.tree-item::before {
+.file-tree :deep(.tree-item::before) {
   content: '─';
   color: var(--color-border);
   margin-left: -0.6rem;
@@ -887,20 +944,20 @@ const logLines = computed(() => {
   flex-shrink: 0;
 }
 
-.tree-item:hover { background: var(--color-background-soft); }
+.file-tree :deep(.tree-item:hover) { background: var(--color-background-soft); }
 
-.tree-name {
+.file-tree :deep(.tree-name) {
   font-family: monospace;
   color: var(--color-text);
 }
 
-.tree-dir > .tree-name {
+.file-tree :deep(.tree-dir > .tree-name) {
   font-weight: 600;
   color: var(--color-heading);
 }
 
 /* Clickable file links */
-.tree-link {
+.file-tree :deep(.tree-link) {
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
@@ -916,9 +973,9 @@ const logLines = computed(() => {
   transition: color 0.15s;
 }
 
-.tree-link:hover { color: var(--bpk-pink-hover, #A83665); }
+.file-tree :deep(.tree-link:hover) { color: var(--bpk-pink-hover, #A83665); }
 
-.tree-badge {
+.file-tree :deep(.tree-badge) {
   font-family: sans-serif;
   font-size: 0.7rem;
   font-weight: 500;
