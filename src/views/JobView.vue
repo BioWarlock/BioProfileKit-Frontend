@@ -322,6 +322,12 @@ const displayParams = computed(() => {
   const funcIdx = cmd.indexOf('-f') > -1 ? cmd.indexOf('-f') : cmd.indexOf('--func')
   if (funcIdx > -1) params.push({ label: 'Functional Analysis', value: cmd[funcIdx + 1].toUpperCase() })
 
+  const uniprotIdx = cmd.indexOf('-u') > -1 ? cmd.indexOf('-u') : cmd.indexOf('--uniprot')
+  if (uniprotIdx > -1) {
+    const value = cmd[uniprotIdx + 1]
+    params.push({ label: 'UniProt Validation', value: value === 'swissprot' ? 'Swiss-Prot' : 'TrEMBL' })
+  }
+
   if (cmd.includes('--tax') || cmd.includes('-t'))
     params.push({ label: 'Taxonomy', value: 'Enabled' })
 

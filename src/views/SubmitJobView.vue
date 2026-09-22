@@ -24,6 +24,7 @@ const generatedHeader    = ref(false)  // header exists but looks auto-generated
 const form = reactive({
   tax: false,
   func: null as 'go' | 'cog' | null,
+  uniprot: null as 'swissprot' | 'trembl' | null,
   targetColumn: '',
   kmer: 3,
   topN: 20
@@ -248,6 +249,7 @@ const handleSubmit = async () => {
       file: file.value,
       tax: form.tax,
       func: form.func,
+      uniprot: form.uniprot,
       target_column: form.targetColumn || null,
       kmer: form.kmer,
       top_n: form.topN
@@ -321,6 +323,19 @@ const handleSubmit = async () => {
             <option value="go">Gene Ontology (GO)</option>
             <option value="cog">Clusters of Orthologous Groups (COG)</option>
           </select>
+        </div>
+
+        <div class="form-group">
+          <label>UniProt Validation</label>
+          <select v-model="form.uniprot" class="form-control">
+            <option :value="null">None</option>
+            <option value="swissprot">Swiss-Prot (reviewed only)</option>
+            <option value="trembl">TrEMBL (unreviewed)</option>
+          </select>
+          <small>
+            Swiss-Prot is manually curated and much smaller — faster and more precise.
+            TrEMBL is automatically annotated and far larger, so it takes longer but covers more entries.
+          </small>
         </div>
 
         <div class="form-group">

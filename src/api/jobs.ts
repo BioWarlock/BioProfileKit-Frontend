@@ -17,6 +17,7 @@ export interface SubmitJobForm {
   file: File;
   tax: boolean;
   func: 'cog' | 'go' | null;
+  uniprot: 'swissprot' | 'trembl' | null;
   target_column?: string | null;
   kmer: number;
   top_n: number;
@@ -252,6 +253,7 @@ export async function submitJob(form: SubmitJobForm): Promise<BioProfileKitRespo
   formData.append('file', form.file);
   formData.append('tax', String(form.tax));
   if (form.func) formData.append('func', form.func);
+  if (form.uniprot) formData.append('uniprot', form.uniprot);
   if (form.target_column) formData.append('target_column', form.target_column);
   formData.append('kmer', String(form.kmer));
   formData.append('top_n', String(form.top_n));
