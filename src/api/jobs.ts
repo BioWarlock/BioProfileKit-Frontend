@@ -238,6 +238,11 @@ h1.font-weight-light + p { display: none !important; }
 
 /* Remove top margin/padding that was sized to sit below a fixed navbar */
 #content-wrap { padding-top: 1.5rem; }
+
+.column-item {
+  content-visibility: visible !important;
+  contain-intrinsic-block-size: auto !important;
+}
 `.trim();
 
 // ============================================================================

@@ -41,13 +41,21 @@ const navigateTo = (tab: Tab) => {
 //    Firefox won't send auth headers for sub-resource requests from
 //    about:srcdoc. We pre-fetch the file with auth and inline it instead.
 //
-// 3. FOUC: CDN stylesheet <link> tags block layout in Firefox while loading.
-//    We switch them to async loading (media trick) and hide <body> until all
-//    sheets have fired their load event to prevent flash of unstyled content.
+// 3. FOUC: handled by the parent — the iframe stays hidden behind a spinner
+//    until its load event fires (stylesheets, CDN scripts and plots done).
 //
 const reportCache   = ref<Record<string, string | null>>({})
 const reportLoading = ref(false)
 const reportError   = ref(false)
+
+// Tabs whose iframe has fired its load event
+const iframeReady = ref<Record<string, boolean>>({})
+const REPORT_TABS: Tab[] = ['overview', 'columns', 'multivariate']
+const isReportTab = computed(() => REPORT_TABS.includes(activeTab.value))
+
+function onIframeLoad(tab: Tab) {
+  iframeReady.value[tab] = true
+}
 
 /**
  * Post-process a raw report HTML string before injecting it into the iframe:
@@ -90,38 +98,7 @@ function patchReportHtml(html: string, scriptsJsContent: string | null): string 
     }
   })
 
-  // 3. Switch CDN stylesheet <link> tags to async (non-blocking) loading.
-  //    Firefox reports FOUC when layout is forced before external stylesheets
-  //    finish loading inside srcdoc iframes. Pattern: media="print" now,
-  //    switch to "all" on load. Body is hidden until all sheets are ready.
-  let pendingSheets = 0
-  doc.querySelectorAll('link[rel="stylesheet"]').forEach(el => {
-    const href = el.getAttribute('href') ?? ''
-    if (!href.startsWith('http')) return
-    pendingSheets++
-    el.setAttribute('media', 'print')
-    el.setAttribute('onload', "this.media='all'")
-  })
-
-  if (pendingSheets > 0) {
-    doc.body.style.visibility = 'hidden'
-    const unhideScript = doc.createElement('script')
-    unhideScript.textContent = `
-(function () {
-  var total  = ${pendingSheets};
-  var loaded = 0;
-  function onSheet() { if (++loaded >= total) document.body.style.visibility = ''; }
-  document.querySelectorAll('link[rel="stylesheet"][media="print"]').forEach(function (el) {
-    if (el.sheet) { onSheet(); }
-    else          { el.addEventListener('load', onSheet, { once: true }); }
-  });
-  setTimeout(function () { document.body.style.visibility = ''; }, 3000);
-})();
-`
-    doc.head.appendChild(unhideScript)
-  }
-
-  // 4. Inject link-intercept script (postMessage → parent tab navigation)
+  // 3. Inject link-intercept script (postMessage → parent tab navigation)
   const tabMap = JSON.stringify(REPORT_LINK_MAP)
   const navScript = doc.createElement('script')
   navScript.textContent = `
@@ -688,24 +665,27 @@ const logLines = computed(() => {
       </div>
 
       <!-- ── Tab: Report iframe ────────────────────────────────────────────── -->
-      <div v-else-if="activeTab !== 'log'" class="tab-panel report-panel">
-        <div v-if="reportLoading" class="loading-container">
-          <div class="spinner"></div>
-        </div>
-        <div v-else-if="reportError" class="error-container">
+      <div v-show="isReportTab" class="tab-panel report-panel">
+        <div v-if="isReportTab && reportCache[activeTab] === null" class="error-container">
           <p>Could not load report. The file may not exist for this job.</p>
         </div>
-        <iframe
-            v-else-if="reportCache[activeTab]"
-            class="report-iframe"
-            sandbox="allow-scripts"
-            :srcdoc="reportCache[activeTab]!"
-            title="BioProfileKit Report"
-        ></iframe>
+        <div v-else-if="isReportTab && !iframeReady[activeTab]" class="loading-container report-loading">
+          <div class="spinner"></div>
+        </div>
+        <template v-for="t in reportTabs" :key="t.key">
+          <iframe
+              v-if="reportCache[t.key]"
+              :class="['report-iframe', { 'is-hidden': !iframeReady[t.key] || activeTab !== t.key }]"
+              sandbox="allow-scripts"
+              :srcdoc="reportCache[t.key]!"
+              title="BioProfileKit Report"
+              @load="onIframeLoad(t.key)"
+          ></iframe>
+        </template>
       </div>
 
       <!-- ── Tab: Log ──────────────────────────────────────────────────────── -->
-      <div v-else class="tab-panel log-panel">
+      <div v-if="activeTab === 'log'" class="tab-panel log-panel">
         <div v-if="logLoading" class="loading-container">
           <div class="spinner"></div>
         </div>
@@ -1040,6 +1020,25 @@ const logLines = computed(() => {
   border: none;
   border-radius: 0;
   background: transparent;
+}
+
+.report-panel {
+  position: relative;
+}
+
+.report-loading {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+
+/* visibility instead of display:none, so Plotly can still measure its
+   containers while the report renders in the background */
+.report-iframe.is-hidden {
+  visibility: hidden;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
 }
 
 /* ── Log Viewer ── */
