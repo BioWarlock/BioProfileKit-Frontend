@@ -361,12 +361,22 @@ const reportTabs = computed(() => {
 
 // ── File tree ─────────────────────────────────────────────────────────────────
 
-// Files that link to a specific tab in the viewer
-const TAB_FILES: Record<string, Tab> = {
-  'renders/numeric_data.html':       'overview',
-  'renders/columns.html':            'columns',
-  'renders/general_statistics.html': 'multivariate',
-  'job.log':                         'log',
+// Report directory: legacy `renders/` or `<input_stem>_renders/`
+const RENDER_DIR_RE = /^(?:[^/]+_)?renders$/
+
+// Report files (directly inside the report directory) that link to a tab
+const REPORT_TAB_BY_NAME: Record<string, Tab> = {
+  'numeric_data.html':       'overview',
+  'columns.html':            'columns',
+  'general_statistics.html': 'multivariate',
+}
+
+// Resolve which viewer tab (if any) a file in the results tree links to
+function tabLinkFor(filePath: string): Tab | undefined {
+  if (filePath === 'job.log') return 'log'
+  const parts = filePath.split('/')
+  if (parts.length === 2 && RENDER_DIR_RE.test(parts[0])) return REPORT_TAB_BY_NAME[parts[1]]
+  return undefined
 }
 
 
@@ -440,18 +450,24 @@ const TreeNodeItem = defineComponent({
   },
 })
 
-// The results tree should only surface reports and the log — not the CSS/JS
-// bundled with the HTML reports. Those assets are still served (the srcdoc
-// iframe fetches them via /view/static/... and they're included in the ZIP
-// download), they just don't need to clutter the tree.
-const HIDDEN_PATH_PREFIXES = ['renders/static/']
-const HIDDEN_EXTENSIONS    = ['.css', '.js']
+// The results tree only surfaces the reports, results.json and the log
+// (allowlist). Everything else — input file, static assets, package
+// leftovers — is still served to the report iframe and included in the ZIP
+// download, it just isn't shown here.
+const VISIBLE_REPORT_FILES = new Set([
+  'columns.html',
+  'general_statistics.html',
+  'index.html',
+  'numeric_data.html',
+  'results.json',
+])
 
 function isVisibleResultFile(filePath: string): boolean {
-  if (HIDDEN_PATH_PREFIXES.some(prefix => filePath.startsWith(prefix))) return false
-  const dotIdx = filePath.lastIndexOf('.')
-  const ext = dotIdx > -1 ? filePath.slice(dotIdx).toLowerCase() : ''
-  return !HIDDEN_EXTENSIONS.includes(ext)
+  if (filePath === 'job.log') return true
+  const parts = filePath.split('/')
+  return parts.length === 2
+      && RENDER_DIR_RE.test(parts[0])
+      && VISIBLE_REPORT_FILES.has(parts[1])
 }
 
 const fileTree = computed((): TreeNode[] => {
@@ -484,7 +500,7 @@ const fileTree = computed((): TreeNode[] => {
       fullPath: filePath,
       isDir:    false,
       children: [],
-      tabLink:  TAB_FILES[filePath],
+      tabLink:  tabLinkFor(filePath),
     }
     if (dirPath) {
       getOrCreateDir(dirPath).children.push(fileNode)
