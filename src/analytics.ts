@@ -40,6 +40,7 @@ export type SizeBucket = '<1MB' | '1-10MB' | '10-100MB' | '100MB-1GB' | '>1GB'
 export type DurationBucket = '<30s' | '30s-2min' | '2-10min' | '10-30min' | '>30min' | 'unknown'
 export type FileFormat = 'csv' | 'tsv' | 'txt' | 'json' | 'other'
 export type ReportTab = 'overview' | 'columns' | 'multivariate'
+export type HelpTopic = 'input' | 'tax' | 'func' | 'uniprot' | 'target' | 'kmer' | 'topn' | 'example'
 
 type NoProps = Record<string, never>
 
@@ -51,7 +52,9 @@ export interface Events {
     // Submission
     'File Selected':      { format: FileFormat; size: SizeBucket; header: 'valid' | 'generated' | 'none' }
     'File Rejected':      { reason: 'format' }
+    'Example Loaded':     { dataset: string }
     'Job Submitted': {
+        example: boolean
         format: FileFormat
         size: SizeBucket
         tax: boolean
@@ -77,6 +80,10 @@ export interface Events {
     'API Token Opened':   NoProps
     'API Token Copied':   NoProps
     'API Docs Opened':    NoProps
+
+    // Help & guide
+    'Help Opened':        { topic: HelpTopic }
+    'Citation Copied':    NoProps
 }
 
 // Events that are system outcomes rather than user actions — they must not

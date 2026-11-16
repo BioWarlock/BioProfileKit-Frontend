@@ -1,5 +1,8 @@
 <script setup lang="ts">
 // No auth required — publicly accessible
+import { ref, onMounted, nextTick } from 'vue'
+import { useRoute } from 'vue-router'
+import { track } from '../analytics'
 
 interface TeamMember {
   name: string
@@ -29,6 +32,46 @@ const team: TeamMember[] = [
     orcid: '0009-0002-3806-5363',
   },
 ]
+
+// ── Citation ──────────────────────────────────────────────────────────────────
+// Software authors = the team above; S. Diedrich and M. Hansen are joint first
+// authors. TODO: add the Zenodo DOI and the paper reference once they exist.
+const ZENODO_DOI = null as string | null                       // e.g. '10.5281/zenodo.1234567'
+const PAPER      = null as { text: string; doi: string } | null // e.g. { text: 'Diedrich S, Hansen M, … NAR Genom Bioinform. 2027.', doi: '10.1093/…' }
+
+const CITATION_TEXT =
+    'Diedrich S*, Hansen M*, Hahnfeld J, Knopp F. BioProfileKit (version 0.1) [Software]. ' +
+    'Justus Liebig University Giessen; 2026. https://github.com/BioWarlock/BioProfileKit'
+
+const CITATION_BIBTEX = `@software{bioprofilekit,
+  author  = {Diedrich, Sonja and Hansen, Maria and Hahnfeld, Julian and Knopp, Felix},
+  title   = {BioProfileKit},
+  version = {0.1},
+  year    = {2026},
+  url     = {https://github.com/BioWarlock/BioProfileKit},
+  license = {MIT},
+  note    = {S. Diedrich and M. Hansen contributed equally}
+}`
+
+const copied = ref(false)
+const copyCitation = async () => {
+  try {
+    await navigator.clipboard.writeText(CITATION_BIBTEX)
+    copied.value = true
+    track('Citation Copied')
+    setTimeout(() => { copied.value = false }, 2000)
+  } catch {
+    /* clipboard unavailable — the text stays selectable */
+  }
+}
+
+// Deep link /contact#cite: the app mounts after Keycloak init, so scroll here.
+const route = useRoute()
+onMounted(async () => {
+  if (!route.hash) return
+  await nextTick()
+  document.getElementById(decodeURIComponent(route.hash.slice(1)))?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+})
 </script>
 
 <template>
@@ -98,6 +141,45 @@ const team: TeamMember[] = [
               de.NBI
             </a>
             (German Network for Bioinformatics Infrastructure).
+          </p>
+        </section>
+
+        <!-- How to cite -->
+        <section id="cite" class="contact-section">
+          <h3>How to Cite</h3>
+          <p>
+            If BioProfileKit helped your work, please cite it. This helps us keep the service running.
+          </p>
+
+          <div v-if="PAPER" class="cite-block">
+            <div class="cite-label">Paper</div>
+            <p class="cite-text">
+              {{ PAPER.text }}
+              <a :href="`https://doi.org/${PAPER.doi}`" target="_blank" rel="noopener noreferrer">doi:{{ PAPER.doi }}</a>
+            </p>
+          </div>
+
+          <div class="cite-block">
+            <div class="cite-label">Software</div>
+            <p class="cite-text">
+              {{ CITATION_TEXT }}
+              <template v-if="ZENODO_DOI">
+                <a :href="`https://doi.org/${ZENODO_DOI}`" target="_blank" rel="noopener noreferrer">doi:{{ ZENODO_DOI }}</a>
+              </template>
+              <span class="cite-footnote">* These authors contributed equally.</span>
+            </p>
+            <div class="cite-bibtex">
+              <pre><code>{{ CITATION_BIBTEX }}</code></pre>
+              <button type="button" class="copy-btn" @click="copyCitation">{{ copied ? 'Copied' : 'Copy BibTeX' }}</button>
+            </div>
+          </div>
+
+          <p class="cite-note">
+            If you used the database checks, please also cite the resources behind them:
+            <a href="https://www.ncbi.nlm.nih.gov/taxonomy" target="_blank" rel="noopener noreferrer">NCBI Taxonomy</a>,
+            <a href="https://www.uniprot.org" target="_blank" rel="noopener noreferrer">UniProt</a>,
+            <a href="https://geneontology.org" target="_blank" rel="noopener noreferrer">Gene Ontology</a> or
+            <a href="https://www.ncbi.nlm.nih.gov/research/cog" target="_blank" rel="noopener noreferrer">COG</a>.
           </p>
         </section>
 
@@ -323,6 +405,87 @@ const team: TeamMember[] = [
 .orcid-link:hover {
   opacity: 1;
   color: #A6CE39;
+}
+
+/* ── Citation ── */
+.cite-block {
+  background: var(--color-background);
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  overflow: hidden;
+  margin-bottom: 1rem;
+}
+
+.cite-label {
+  background: var(--bpk-blue-deep);
+  color: white;
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  padding: 0.4rem 1rem;
+}
+
+.contact-section .cite-text {
+  margin: 0;
+  padding: 0.9rem 1rem;
+  font-size: 0.9rem;
+  line-height: 1.6;
+  opacity: 1;
+  overflow-wrap: anywhere;
+}
+
+.cite-footnote {
+  display: block;
+  margin-top: 0.35rem;
+  font-size: 0.8rem;
+  opacity: 0.7;
+}
+
+.cite-bibtex {
+  position: relative;
+  border-top: 1px solid var(--color-border);
+  background: var(--color-background-soft);
+}
+
+.cite-bibtex pre {
+  margin: 0;
+  padding: 0.9rem 1rem;
+  overflow-x: auto;
+}
+
+.cite-bibtex code {
+  font-family: 'Monaco', 'Consolas', monospace;
+  font-size: 0.8rem;
+  color: var(--color-heading);
+}
+
+.copy-btn {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.6rem;
+  padding: 0.3rem 0.7rem;
+  font-size: 0.8rem;
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+  background: var(--color-background);
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.copy-btn:hover {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+
+.contact-section .cite-note {
+  font-size: 0.88rem;
+  margin: 0;
+}
+
+.cite-text a,
+.cite-note a {
+  color: var(--color-primary);
 }
 
 /* ── Responsive ── */

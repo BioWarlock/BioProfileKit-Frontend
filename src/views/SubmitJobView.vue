@@ -1,12 +1,16 @@
 <script setup lang="ts">
-import { ref, reactive } from 'vue'
-import { useRouter } from 'vue-router'
+import { ref, reactive, onMounted } from 'vue'
+import { useRouter, useRoute } from 'vue-router'
+import { CircleHelp, FlaskConical } from 'lucide-vue-next'
 import { submitJob, HttpError } from '../api/jobs'
 import type { SubmitJobForm } from '../api/jobs'
 import { track, sizeBucket, fileFormat } from '../analytics'
-import type { Events } from '../analytics'
+import type { Events, HelpTopic } from '../analytics'
+import { EXAMPLES, findExample } from '../examples'
+import type { ExampleDataset } from '../examples'
 
 const router = useRouter()
+const route  = useRoute()
 
 // Template ref (typed)
 const fileInput = ref<HTMLInputElement | null>(null)
@@ -38,6 +42,7 @@ const openFileDialog = () => {
 
 const clearFile = () => {
   file.value             = null
+  loadedExample.value    = null
   detectedColumns.value  = []
   noHeaderDetected.value = false
   generatedHeader.value  = false
@@ -207,7 +212,8 @@ const handleFileSelect = (e: Event) => {
   }
 }
 
-const validateAndSetFile = async (selectedFile: File) => {
+const validateAndSetFile = async (selectedFile: File, opts: { silent?: boolean } = {}) => {
+  loadedExample.value = null
   if (!selectedFile.name.match(/\.(csv|tsv|txt|json)$/i)) {
     errorMessage.value = 'Invalid file format. Please upload .csv, .tsv, .txt, or .json.'
     track('File Rejected', { reason: 'format' })
@@ -225,7 +231,7 @@ const validateAndSetFile = async (selectedFile: File) => {
   try {
     const { cols, result } = await detectColumns(selectedFile)
     detectedColumns.value  = cols
-    track('File Selected', {
+    if (!opts.silent) track('File Selected', {
       format: fileFormat(selectedFile.name),
       size:   sizeBucket(selectedFile.size),
       header: result,
@@ -241,6 +247,64 @@ const validateAndSetFile = async (selectedFile: File) => {
     columnsLoading.value = false
   }
 }
+
+// ── Example datasets ──────────────────────────────────────────────────────────
+// Loads a bundled example file through the normal upload flow and presets the
+// options, so users can see a full report without preparing their own data.
+const loadedExample  = ref<ExampleDataset | null>(null)
+const exampleLoading = ref(false)
+
+const loadExample = async (ex: ExampleDataset) => {
+  exampleLoading.value = true
+  errorMessage.value   = ''
+  try {
+    const resp = await fetch(ex.file)
+    // A missing file would come back as the SPA's index.html (history fallback)
+    if (!resp.ok || (resp.headers.get('content-type') ?? '').includes('text/html')) {
+      throw new Error(`Example file not available: ${ex.file}`)
+    }
+    const blob = await resp.blob()
+    const name = ex.file.split('/').pop() ?? `${ex.id}.tsv`
+    await validateAndSetFile(new File([blob], name, { type: blob.type || 'text/plain' }), { silent: true })
+
+    form.tax     = ex.preset.tax
+    form.func    = ex.preset.func
+    form.uniprot = ex.preset.uniprot
+    form.kmer    = ex.preset.kmer
+    form.topN    = ex.preset.topN
+    // Only preselect the target if the file really has that column
+    form.targetColumn = detectedColumns.value.includes(ex.preset.targetColumn) ? ex.preset.targetColumn : ''
+
+    loadedExample.value = ex
+    track('Example Loaded', { dataset: ex.id })
+  } catch (e) {
+    console.error('Could not load example', e)
+    errorMessage.value = 'The example dataset could not be loaded. Please try again later.'
+  } finally {
+    exampleLoading.value = false
+  }
+}
+
+// /submit?example=<id> (linked from the guide) loads that example directly
+onMounted(() => {
+  const ex = findExample(route.query.example)
+  if (ex) loadExample(ex)
+})
+
+// ── Help links to the guide ───────────────────────────────────────────────────
+// Open in a new tab so the form (and a selected file) is not lost.
+const HELP_ANCHORS: Record<HelpTopic, string> = {
+  input:   'param-input',
+  tax:     'param-tax',
+  func:    'param-func',
+  uniprot: 'param-uniprot',
+  target:  'param-target',
+  kmer:    'param-kmer',
+  topn:    'param-topn',
+  example: 'example',
+}
+const helpHref = (topic: HelpTopic) => `/guide#${HELP_ANCHORS[topic]}`
+const onHelp   = (topic: HelpTopic) => track('Help Opened', { topic })
 
 // Map a submit error to a coarse analytics category (never the raw message)
 function submitFailureReason(e: unknown): Events['Job Submit Failed']['reason'] {
@@ -275,6 +339,7 @@ const handleSubmit = async () => {
 
     const response = await submitJob(payload)
     track('Job Submitted', {
+      example:       loadedExample.value !== null,
       format:        fileFormat(payload.file.name),
       size:          sizeBucket(payload.file.size),
       tax:           payload.tax,
@@ -303,6 +368,27 @@ const handleSubmit = async () => {
     </div>
 
     <div class="form-card">
+      <!-- Example datasets -->
+      <div v-if="!file" class="example-banner">
+        <FlaskConical :size="20" class="example-banner-icon" aria-hidden="true" />
+        <div class="example-banner-text">
+          <strong>New to BioProfileKit?</strong>
+          Try it with an example dataset — every option can still be changed before you submit.
+          <a :href="helpHref('example')" target="_blank" rel="noopener" @click="onHelp('example')">About the example</a>
+        </div>
+        <button
+            v-for="ex in EXAMPLES"
+            :key="ex.id"
+            type="button"
+            class="btn-example"
+            :disabled="exampleLoading"
+            :title="ex.title"
+            @click="loadExample(ex)"
+        >
+          {{ exampleLoading ? 'Loading…' : 'Load example' }}
+        </button>
+      </div>
+
       <div
           class="upload-zone"
           :class="{ dragging: isDragging, 'has-file': file }"
@@ -322,7 +408,10 @@ const handleSubmit = async () => {
         <div v-if="!file" class="upload-placeholder">
           <div class="icon">📄</div>
           <h3>Click or Drag & Drop to Upload</h3>
-          <p>Supported formats: .tsv, .csv, .json</p>
+          <p>
+            Supported formats: .tsv, .csv, .json ·
+            <a :href="helpHref('input')" target="_blank" rel="noopener" @click.stop="onHelp('input')">File requirements</a>
+          </p>
         </div>
 
         <div v-else class="file-info">
@@ -333,6 +422,19 @@ const handleSubmit = async () => {
         </div>
       </div>
 
+      <!-- Shown after an example was loaded -->
+      <div v-if="loadedExample" class="example-info">
+        <p>
+          <strong>Example loaded: {{ loadedExample.title }}.</strong>
+          {{ loadedExample.description }}
+          Source: <a :href="loadedExample.source.url" target="_blank" rel="noopener">{{ loadedExample.source.name }}</a>.
+        </p>
+        <p>The options below are preset. Submit as is, or try changing them and compare the reports:</p>
+        <ul>
+          <li v-for="tip in loadedExample.tryThis" :key="tip">{{ tip }}</li>
+        </ul>
+      </div>
+
       <div class="params-grid">
         <div class="form-group checkbox-group">
           <label class="switch">
@@ -340,13 +442,13 @@ const handleSubmit = async () => {
             <span class="slider round"></span>
           </label>
           <div class="label-text">
-            <span class="label-title">Taxonomy Analysis</span>
-            <span class="label-desc">Enable taxonomic classification of sequences.</span>
+            <span class="label-title">Taxonomy Analysis <a class="help-link" :href="helpHref('tax')" target="_blank" rel="noopener" aria-label="Help: Taxonomy Analysis" title="What does this do?" @click="onHelp('tax')"><CircleHelp :size="15" aria-hidden="true" /></a></span>
+            <span class="label-desc">Validate organism names and taxonomy IDs against NCBI Taxonomy.</span>
           </div>
         </div>
 
         <div class="form-group">
-          <label>Functional Analysis</label>
+          <label>Functional Analysis <a class="help-link" :href="helpHref('func')" target="_blank" rel="noopener" aria-label="Help: Functional Analysis" title="What does this do?" @click="onHelp('func')"><CircleHelp :size="15" aria-hidden="true" /></a></label>
           <select v-model="form.func" class="form-control">
             <option :value="null">None</option>
             <option value="go">Gene Ontology (GO)</option>
@@ -355,7 +457,7 @@ const handleSubmit = async () => {
         </div>
 
         <div class="form-group">
-          <label>UniProt Validation</label>
+          <label>UniProt Validation <a class="help-link" :href="helpHref('uniprot')" target="_blank" rel="noopener" aria-label="Help: UniProt Validation" title="What does this do?" @click="onHelp('uniprot')"><CircleHelp :size="15" aria-hidden="true" /></a></label>
           <select v-model="form.uniprot" class="form-control">
             <option :value="null">None</option>
             <option value="swissprot">Swiss-Prot (reviewed only)</option>
@@ -368,7 +470,7 @@ const handleSubmit = async () => {
         </div>
 
         <div class="form-group">
-          <label>Target Column <span class="optional">(Optional)</span></label>
+          <label>Target Column <span class="optional">(Optional)</span> <a class="help-link" :href="helpHref('target')" target="_blank" rel="noopener" aria-label="Help: Target Column" title="What does this do?" @click="onHelp('target')"><CircleHelp :size="15" aria-hidden="true" /></a></label>
 
           <!-- Spinner while parsing -->
           <div v-if="columnsLoading" class="columns-loading">
@@ -451,7 +553,7 @@ const handleSubmit = async () => {
         </div>
 
         <div class="form-group">
-          <label>K-mer Size</label>
+          <label>K-mer Size <a class="help-link" :href="helpHref('kmer')" target="_blank" rel="noopener" aria-label="Help: K-mer Size" title="What does this do?" @click="onHelp('kmer')"><CircleHelp :size="15" aria-hidden="true" /></a></label>
           <input
               type="number"
               v-model.number="form.kmer"
@@ -462,12 +564,13 @@ const handleSubmit = async () => {
         </div>
 
         <div class="form-group">
-          <label>Top N Entries</label>
+          <label>Top N Entries <a class="help-link" :href="helpHref('topn')" target="_blank" rel="noopener" aria-label="Help: Top N Entries" title="What does this do?" @click="onHelp('topn')"><CircleHelp :size="15" aria-hidden="true" /></a></label>
           <input
               type="number"
               v-model.number="form.topN"
               class="form-control"
               min="1"
+              max="20"
           />
         </div>
       </div>
@@ -508,6 +611,100 @@ const handleSubmit = async () => {
   border-radius: 12px;
   padding: 2rem;
   box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+}
+
+/* Example banner + info */
+.example-banner {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.85rem 1rem;
+  margin-bottom: 1.25rem;
+  border: 1px solid var(--color-border);
+  border-left: 3px solid var(--color-primary);
+  border-radius: 8px;
+  background: var(--color-background-soft);
+  font-size: 0.9rem;
+}
+
+.example-banner-icon {
+  flex-shrink: 0;
+  color: var(--color-primary);
+}
+
+.example-banner-text {
+  flex: 1;
+  line-height: 1.5;
+}
+
+.example-banner-text a,
+.example-info a,
+.upload-placeholder a {
+  color: var(--color-primary);
+}
+
+.btn-example {
+  flex-shrink: 0;
+  padding: 0.45rem 0.9rem;
+  border: 1px solid var(--color-primary);
+  border-radius: 6px;
+  background: white;
+  color: var(--color-primary);
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.btn-example:hover:not(:disabled) {
+  background: var(--color-primary);
+  color: white;
+}
+
+.btn-example:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.example-info {
+  margin: -1rem 0 2rem;
+  padding: 0.85rem 1rem;
+  border-radius: 8px;
+  background: var(--color-background-soft);
+  border: 1px solid var(--color-border);
+  font-size: 0.88rem;
+  line-height: 1.55;
+}
+
+.example-info p {
+  margin: 0 0 0.4rem;
+}
+
+.example-info ul {
+  margin: 0;
+  padding-left: 1.2rem;
+}
+
+@media (max-width: 640px) {
+  .example-banner {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+/* Help links next to labels */
+.help-link {
+  display: inline-flex;
+  vertical-align: middle;
+  margin-left: 0.25rem;
+  color: var(--color-text);
+  opacity: 0.55;
+  transition: opacity 0.15s, color 0.15s;
+}
+
+.help-link:hover,
+.help-link:focus-visible {
+  opacity: 1;
+  color: var(--color-primary);
 }
 
 /* Upload Zone */
