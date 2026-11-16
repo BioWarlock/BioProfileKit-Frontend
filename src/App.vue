@@ -3,6 +3,7 @@ import { ref } from 'vue'
 import { RouterLink, RouterView, useRoute } from 'vue-router'
 import auth from './auth'
 import TokenModal from './components/TokenModal.vue'
+import { track, trackLoginStarted } from './analytics'
 
 const route = useRoute()
 const mobileMenuOpen = ref(false)
@@ -17,10 +18,11 @@ const closeUserMenu = () => { userMenuOpen.value = false }
 const openTokenModal = () => {
   userMenuOpen.value = false
   tokenModalOpen.value = true
+  track('API Token Opened')
 }
 
 // Auth Actions
-const handleLogin = () => auth.login()
+const handleLogin = () => { trackLoginStarted('navbar'); auth.login() }
 const handleLogout = () => { closeUserMenu(); auth.logout() }
 </script>
 

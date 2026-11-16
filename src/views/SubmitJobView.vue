@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { ref, reactive } from 'vue'
 import { useRouter } from 'vue-router'
-import { submitJob } from '../api/jobs'
+import { submitJob, HttpError } from '../api/jobs'
 import type { SubmitJobForm } from '../api/jobs'
+import { track, sizeBucket, fileFormat } from '../analytics'
+import type { Events } from '../analytics'
 
 const router = useRouter()
 
@@ -208,6 +210,7 @@ const handleFileSelect = (e: Event) => {
 const validateAndSetFile = async (selectedFile: File) => {
   if (!selectedFile.name.match(/\.(csv|tsv|txt|json)$/i)) {
     errorMessage.value = 'Invalid file format. Please upload .csv, .tsv, .txt, or .json.'
+    track('File Rejected', { reason: 'format' })
     return
   }
 
@@ -222,6 +225,11 @@ const validateAndSetFile = async (selectedFile: File) => {
   try {
     const { cols, result } = await detectColumns(selectedFile)
     detectedColumns.value  = cols
+    track('File Selected', {
+      format: fileFormat(selectedFile.name),
+      size:   sizeBucket(selectedFile.size),
+      header: result,
+    })
     // Only flag states for delimited formats where we could read the file.
     // JSON always has valid keys.
     const ext = selectedFile.name.split('.').pop()?.toLowerCase()
@@ -232,6 +240,16 @@ const validateAndSetFile = async (selectedFile: File) => {
   } finally {
     columnsLoading.value = false
   }
+}
+
+// Map a submit error to a coarse analytics category (never the raw message)
+function submitFailureReason(e: unknown): Events['Job Submit Failed']['reason'] {
+  if (e instanceof HttpError) {
+    if (e.status === 401 || e.status === 403) return 'unauthorized'
+    if (e.status >= 400 && e.status < 500)     return 'validation'
+    return 'server'
+  }
+  return e instanceof TypeError ? 'network' : 'server'
 }
 
 // Submission
@@ -256,9 +274,20 @@ const handleSubmit = async () => {
     }
 
     const response = await submitJob(payload)
+    track('Job Submitted', {
+      format:        fileFormat(payload.file.name),
+      size:          sizeBucket(payload.file.size),
+      tax:           payload.tax,
+      func:          payload.func ?? 'none',
+      uniprot:       payload.uniprot ?? 'none',
+      target_column: !!payload.target_column,
+      kmer:          payload.kmer,
+      top_n:         payload.top_n,
+    })
     // Detailed route is /job/:id (router.name = 'job')
     router.push({ name: 'job', params: { id: response.job_id } })
   } catch (e: any) {
+    track('Job Submit Failed', { reason: submitFailureReason(e) })
     errorMessage.value = 'Submission failed: ' + (e.message || 'Unknown error')
   } finally {
     isSubmitting.value = false

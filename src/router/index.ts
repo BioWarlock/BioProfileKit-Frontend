@@ -9,6 +9,7 @@ import SubmitJobView from '@/views/SubmitJobView.vue'
 import JobListView from '@/views/JobListView.vue'
 import JobView from '@/views/JobView.vue'
 import auth from '../auth'
+import { track, trackLoginStarted } from '../analytics'
 
 const router = createRouter({
     history: createWebHistory(import.meta.env.BASE_URL),
@@ -76,6 +77,7 @@ const router = createRouter({
             path: '/docs',
             name: 'api-docs',
             beforeEnter() {
+                track('API Docs Opened')
                 window.location.href = '/api/docs'
             },
             component: HomeView
@@ -113,19 +115,13 @@ router.beforeEach(async (to, _from, next) => {
         }
 
         if (!auth.state.isAuthenticated) {
+            trackLoginStarted('guard')
             auth.login()
             return next(false)
         }
     }
 
     next()
-})
-
-// Track pageviews
-router.afterEach((to) => {
-    if (window.plausible) {
-        window.plausible('pageview', { u: window.location.origin + to.fullPath })
-    }
 })
 
 export default router

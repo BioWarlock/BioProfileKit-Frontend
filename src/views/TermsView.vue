@@ -1,5 +1,12 @@
 <script setup lang="ts">
 // No auth required — publicly accessible
+
+const LAST_EDITED = '2026-11-16'
+const lastEditedLabel = `Last edited: ${new Date(LAST_EDITED).toLocaleDateString('en-GB', {
+  day: '2-digit',
+  month: 'long',
+  year: 'numeric',
+})}`
 </script>
 
 <template>
@@ -153,21 +160,13 @@
         </p>
       </section>
 
-      <p class="last-updated">Last updated: {{ lastUpdated }}</p>
+      <p class="last-updated">
+        <time :datetime="LAST_EDITED">{{ lastEditedLabel }}</time>
+      </p>
 
     </div>
   </div>
 </template>
-
-<script lang="ts">
-export default {
-  computed: {
-    lastUpdated() {
-      return new Date().toLocaleDateString('en-GB', { year: 'numeric', month: 'long', day: 'numeric' })
-    }
-  }
-}
-</script>
 
 <style scoped>
 .legal-page {

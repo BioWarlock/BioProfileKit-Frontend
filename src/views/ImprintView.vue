@@ -1,5 +1,12 @@
 <script setup lang="ts">
 // No auth required — publicly accessible
+
+const LAST_EDITED = '2026-11-16'
+const lastEditedLabel = `Last edited: ${new Date(LAST_EDITED).toLocaleDateString('en-GB', {
+  day: '2-digit',
+  month: 'long',
+  year: 'numeric',
+})}`
 </script>
 
 <template>
@@ -101,7 +108,40 @@
       </section>
 
       <section class="legal-section">
-        <h3>6. Your Rights as a Data Subject</h3>
+        <h3>6. Web Analytics (Plausible)</h3>
+        <p>
+          To understand how the service is used and to improve it, we use
+          <a href="https://plausible.io" target="_blank" rel="noopener noreferrer">Plausible Analytics</a>,
+          an open-source web analytics software. Plausible is operated on servers
+          of Justus Liebig University Giessen; no data is transferred to third parties.
+        </p>
+        <p>
+          Plausible does not use cookies and does not store any information on
+          your device. It does not track you across websites or devices. The
+          following data is collected in aggregated form:
+        </p>
+        <ul>
+          <li>Visited pages (job identifiers are removed from the address), referring website, browser, operating system, device type and country</li>
+          <li>Anonymous usage events, e.g. that a job was submitted, a report was viewed or results were downloaded, together with coarse categories such as file format, file-size range, selected analysis options or job duration range</li>
+        </ul>
+        <p>
+          File names, column names, file contents, account data and job
+          identifiers are never sent to the analytics service. Your IP address
+          and browser user agent are only used to compute a salted hash that is
+          rotated daily, which allows counting unique visitors per day without
+          identifying you; the IP address itself is not stored. Usage
+          statistics cannot be linked to your user account.
+        </p>
+        <p>
+          <!-- TODO: confirm legal basis with the JLU data protection officer -->
+          The legal basis is Art. 6 para. 1 lit. e GDPR in conjunction with
+          the university's public task of providing and improving research
+          infrastructure.
+        </p>
+      </section>
+
+      <section class="legal-section">
+        <h3>7. Your Rights as a Data Subject</h3>
         <p>You have the following rights under the GDPR:</p>
         <ul>
           <li><strong>Right of access</strong> (Art. 15 GDPR) — you may request information about the personal data we hold about you.</li>
@@ -115,7 +155,7 @@
       </section>
 
       <section class="legal-section">
-        <h3>7. Contact for Data Protection Enquiries</h3>
+        <h3>8. Contact for Data Protection Enquiries</h3>
         <p>
           If you have any questions about the collection, processing, or use of
           your personal data, please contact us at:
@@ -124,7 +164,7 @@
       </section>
 
       <section class="legal-section">
-        <h3>8. Data Protection Officer</h3>
+        <h3>9. Data Protection Officer</h3>
         <p>The contact details of the official Data Protection Officer at JLU are:</p>
         <address>
           Justus Liebig University Giessen<br>
@@ -136,21 +176,13 @@
         </address>
       </section>
 
-      <p class="last-updated">Last updated: {{ lastUpdated }}</p>
+      <p class="last-updated">
+        <time :datetime="LAST_EDITED">{{ lastEditedLabel }}</time>
+      </p>
 
     </div>
   </div>
 </template>
-
-<script lang="ts">
-export default {
-  computed: {
-    lastUpdated() {
-      return new Date().toLocaleDateString('en-GB', { year: 'numeric', month: 'long', day: 'numeric' })
-    }
-  }
-}
-</script>
 
 <style scoped>
 .legal-page {

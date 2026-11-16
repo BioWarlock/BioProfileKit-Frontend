@@ -3,6 +3,8 @@ import { ref, onMounted, onUnmounted, computed, watch, h, defineComponent, type 
 import { useRoute, useRouter } from 'vue-router'
 import { getJob, downloadJobResults, fetchReportHtml, fetchWithAuth, REPORT_FILES } from '../api/jobs'
 import type { BioProfileKitResponse } from '../api/jobs'
+import { track, durationBucket } from '../analytics'
+import type { ReportTab } from '../analytics'
 
 const route  = useRoute()
 const router = useRouter()
@@ -178,6 +180,7 @@ const loadReport = async (tab: Tab) => {
     ])
     reportCache.value[tab] = html !== null ? patchReportHtml(html, scriptsJs) : null
     if (html === null) reportError.value = true
+    track(html !== null ? 'Report Viewed' : 'Report Load Failed', { tab: tab as ReportTab })
   } finally {
     reportLoading.value = false
   }
@@ -247,8 +250,10 @@ let pollInterval: number | undefined
 const fetchJob = async () => {
   try {
     const data = await getJob(jobId)
+    const prevStatus = job.value?.status
     job.value  = data
     error.value = ''
+    trackJobOutcome(prevStatus, data)
   } catch (e) {
     error.value = 'Could not load job details.'
     console.error(e)
@@ -256,6 +261,25 @@ const fetchJob = async () => {
     pollInterval = undefined
   } finally {
     loading.value = false
+  }
+}
+
+// Report a job outcome to analytics only when the transition queued/running →
+// succeeded/failed is observed live while polling. Revisiting a finished job
+// does not count again, and nothing needs to be stored on the device.
+// Jobs whose user leaves before completion are not counted here — the backend
+// is the authoritative source for job totals.
+function trackJobOutcome(prev: BioProfileKitResponse['status'] | undefined, data: BioProfileKitResponse) {
+  if (prev !== 'queued' && prev !== 'running') return
+  if (data.status !== 'succeeded' && data.status !== 'failed') return
+
+  if (data.status === 'succeeded') {
+    const ms = data.started_at && data.finished_at
+        ? new Date(data.finished_at).getTime() - new Date(data.started_at).getTime()
+        : NaN
+    track('Job Completed', { duration: Number.isFinite(ms) ? durationBucket(ms) : 'unknown' })
+  } else {
+    track('Job Failed', { exit_code: String(data.exit_code ?? 'unknown') })
   }
 }
 
@@ -301,8 +325,10 @@ const handleDownload = async () => {
 
   try {
     await downloadJobResults(job.value.job_id)
+    track('Results Downloaded')
   } catch (e) {
     console.error(e)
+    track('Download Failed')
     downloadError.value = 'Download failed. Please try again.'
   } finally {
     downloading.value = false

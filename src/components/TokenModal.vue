@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import auth from '../auth'
+import { track } from '../analytics'
 
 const emit = defineEmits<{ close: [] }>()
 
@@ -24,6 +25,7 @@ onUnmounted(() => document.removeEventListener('keydown', onKeydown))
 const copyToken = async () => {
   if (!token.value) return
   await navigator.clipboard.writeText(token.value)
+  track('API Token Copied')
   copied.value = true
   setTimeout(() => { copied.value = false }, 2000)
 }

@@ -35,6 +35,16 @@ export interface BioProfileKitResponse {
   error?: string | null;
 }
 
+/** Error thrown for non-2xx API responses; carries the HTTP status. */
+export class HttpError extends Error {
+  status: number;
+  constructor(message: string, status: number) {
+    super(message);
+    this.name = 'HttpError';
+    this.status = status;
+  }
+}
+
 export interface ApiError {
   detail: string | { loc: (string | number)[]; msg: string; type: string }[];
 }
@@ -261,12 +271,12 @@ export async function submitJob(form: SubmitJobForm): Promise<BioProfileKitRespo
   const response = await fetchWithAuth(`${API_BASE}/jobs`, { method: 'POST', body: formData });
 
   if (!response.ok) {
-    if (response.status === 401) throw new Error('Session expired or unauthorized.');
+    if (response.status === 401) throw new HttpError('Session expired or unauthorized.', 401);
     const errorText = await response.text();
     try {
-      throw new Error(JSON.stringify(JSON.parse(errorText)));
+      throw new HttpError(JSON.stringify(JSON.parse(errorText)), response.status);
     } catch {
-      throw new Error(errorText || 'Unknown error from server');
+      throw new HttpError(errorText || 'Unknown error from server', response.status);
     }
   }
 
