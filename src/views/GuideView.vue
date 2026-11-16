@@ -8,13 +8,14 @@
     <!-- Page Header -->
     <div class="page-header">
       <h2>Guide</h2>
-      <p>Everything you need to get started with BioProfileKit — parameters, report structure, and a worked example.</p>
+      <p>Everything you need to get started with BioProfileKit — parameters, report structure, results, and a worked example.</p>
     </div>
 
     <!-- In-page navigation -->
     <nav class="inpage-nav" aria-label="Guide sections">
       <a href="#parameters">Parameters</a>
       <a href="#report-structure">Report Structure</a>
+      <a href="#results">Results &amp; Files</a>
       <a href="#example">Example</a>
     </nav>
 
@@ -23,6 +24,8 @@
       <h3>Parameters</h3>
       <p class="section-intro">
         BioProfileKit accepts a tabular data file and a set of optional flags that control which analyses are performed.
+        Without any flags, you already get the full statistical profile, sequence analysis, quality assessment and
+        multivariate statistics — the flags add biological database checks on top.
       </p>
 
       <div class="table-wrapper">
@@ -44,7 +47,11 @@
             <td>Path</td>
             <td><span class="badge required">Yes</span></td>
             <td>—</td>
-            <td>Path to the input file. Accepted formats: <code>.csv</code>, <code>.tsv</code>, <code>.json</code>, <code>.parquet</code>.</td>
+            <td>
+              The input file. Web interface: <code>.csv</code>, <code>.tsv</code>, <code>.json</code>.
+              The CLI additionally reads <code>.parquet</code>. The delimiter (comma, tab, semicolon or pipe)
+              is detected automatically; the first row should contain the column names.
+            </td>
           </tr>
           <tr>
             <td><code>-t</code> / <code>--tax</code></td>
@@ -53,9 +60,9 @@
             <td><span class="badge optional">No</span></td>
             <td><code>False</code></td>
             <td>
-              Enable taxonomy validation. When set, BioProfileKit checks
-              taxonomic identifiers against the NCBI taxonomy and reports
-              validity, lineage, and rank.
+              Detects columns containing organism names or NCBI taxonomy IDs and validates them against the
+              NCBI taxonomy: validity rate, rank distribution (flags columns that mix ranks), outdated names
+              with their current scientific name, and a lineage sunburst plot.
             </td>
           </tr>
           <tr>
@@ -65,51 +72,61 @@
             <td><span class="badge optional">No</span></td>
             <td><code>None</code></td>
             <td>
-              Enable functional annotation analysis. Accepted values:
-              <code>cog</code> (Clusters of Orthologous Genes) or
-              <code>go</code> (Gene Ontology terms).
-              Annotation is applied to columns that are identified as
-              taxonomy columns — <code>--tax</code> must therefore also
-              be set.
+              Detects and validates functional annotation columns. Accepted values:
+              <code>cog</code> (Clusters of Orthologous Groups — IDs or names; adds category and group
+              distribution charts) or <code>go</code> (Gene Ontology term IDs; adds a distribution by
+              GO namespace). Works independently of <code>--tax</code>.
+            </td>
+          </tr>
+          <tr>
+            <td><code>-u</code> / <code>--uniprot</code></td>
+            <td>UniProt Validation <span class="web-control">(select)</span></td>
+            <td>Choice</td>
+            <td><span class="badge optional">No</span></td>
+            <td><code>None</code></td>
+            <td>
+              Checks columns against UniProt and reports whether they contain accessions, protein names,
+              EC numbers or gene names, with valid and invalid entries. <code>swissprot</code> uses the
+              manually reviewed Swiss-Prot set — smaller, faster and more precise. <code>trembl</code> uses
+              the automatically annotated TrEMBL set — far larger, slower, but covers more entries.
+              Columns already identified as sequences, taxonomy, measurements or functional annotation
+              are skipped.
             </td>
           </tr>
           <tr>
             <td><code>-tc</code> / <code>--target_column</code></td>
-            <td>Target Column <span class="web-control">(text input)</span></td>
+            <td>Target Column <span class="web-control">(select)</span></td>
             <td>String</td>
             <td><span class="badge optional">No</span></td>
             <td><code>None</code></td>
             <td>
-              Name of a column to use as the target variable in the
-              multivariate analysis (Multivariate Statistics tab). Influences
-              plots such as the balance plot, feature–target correlation,
-              and mutual information. The column does not need to contain
-              biological sequences.
+              Name of a column to use as the target variable in the Multivariate Statistics tab — for example
+              a class label or a phenotype. Adds a balance plot, feature–target correlations, a mutual
+              information ranking and relationship plots for the most informative features. In the web
+              interface, the column names are read from your file and offered as a list.
             </td>
           </tr>
           <tr>
             <td><code>-k</code> / <code>--kmer</code></td>
-            <td>K-mer Size <span class="web-control">(number input)</span></td>
+            <td>K-mer Size <span class="web-control">(number, 1–10)</span></td>
             <td>Integer</td>
             <td><span class="badge optional">No</span></td>
             <td><code>3</code></td>
             <td>
-              Length <em>k</em> of the k-mers to count in sequence columns
-              (DNA, RNA, protein). Larger values capture longer sequence
-              motifs but increase computation time.
+              Length <em>k</em> of the k-mers counted in sequence columns (DNA, RNA, protein). Larger values
+              capture longer motifs but increase computation time.
             </td>
           </tr>
           <tr>
             <td><code>-n</code> / <code>--top_n</code></td>
-            <td>Top N Entries <span class="web-control">(number input)</span></td>
+            <td>Top N Entries <span class="web-control">(number, 1–20)</span></td>
             <td>Integer</td>
             <td><span class="badge optional">No</span></td>
             <td><code>20</code></td>
             <td>
-              Controls how many top entries are shown in ranked lists within
-              the Column Analysis report — most notably the top-<em>N</em>
-              k-mer frequencies in sequence columns and top-<em>N</em>
-              value counts in categorical columns.
+              How many entries ranked lists show in the Column Analysis — most notably the most frequent
+              k-mers in sequence columns and the most frequent values in categorical columns.
+              Values above 20 are capped at 20.
             </td>
           </tr>
           </tbody>
@@ -121,8 +138,8 @@
     <section id="report-structure" class="guide-section section-alt">
       <h3>Report Structure</h3>
       <p class="section-intro">
-        Every completed job produces an interactive HTML report divided into
-        three sections, each accessible as its own tab.
+        Every completed job produces an interactive HTML report divided into three sections, each available
+        as its own tab on the job page. Biological checks only appear for columns where they apply.
       </p>
 
       <div class="report-cards">
@@ -131,14 +148,13 @@
             <span class="report-number">1</span>
             <h4>Analysis Overview</h4>
           </div>
-          <p>
-            A high-level numerical summary of the entire dataset. Covers row
-            and column counts, data-type distribution, missing-value rates,
-            and duplicate rows (with a searchable duplicate table). Includes
-            a quality assessment report with pass / warn / fail checks across
-            all analysis categories. When sequence columns are present,
-            sequence-level metrics appear here as well.
-          </p>
+          <p>The dataset at a glance — start here.</p>
+          <ul class="card-list">
+            <li>Row and column counts, data types, missing-value rates</li>
+            <li>Duplicate rows (searchable table) and duplicate columns</li>
+            <li>Counts of detected column kinds: numeric, categorical, empty, DNA / RNA / protein sequences, taxonomy, functional annotation and measurement columns</li>
+            <li>Quality assessment with pass / warn / fail checks across all categories</li>
+          </ul>
         </div>
 
         <div class="report-card">
@@ -146,16 +162,14 @@
             <span class="report-number">2</span>
             <h4>Column Analysis</h4>
           </div>
-          <p>
-            A detailed per-column breakdown. Numeric columns receive
-            descriptive statistics and histograms. Categorical columns show
-            value distributions and top-N value counts. Sequence columns
-            (DNA, RNA, protein) display amino-acid or nucleotide composition,
-            top-N k-mer frequencies, and a WebLogo sequence logo. Biological
-            metadata columns are validated with three-state quality badges
-            (pass / warn / fail). Measurement columns receive unit and range
-            checks.
-          </p>
+          <p>A detailed breakdown per column, depending on what the column contains.</p>
+          <ul class="card-list">
+            <li><strong>Numeric:</strong> descriptive statistics, histogram, skewness, outliers</li>
+            <li><strong>Categorical:</strong> top-<em>N</em> values, cardinality, imbalance, constant columns</li>
+            <li><strong>DNA / RNA:</strong> length and GC content distribution, AT/GC skew, ambiguous bases (N/R/Y), k-mers, sequence logo</li>
+            <li><strong>Protein:</strong> amino acid composition and groups, ambiguous residues (X/J/U/V/O/B/Z), k-mers, physicochemical properties such as molecular weight, isoelectric point, GRAVY and instability index</li>
+            <li><strong>Biological metadata:</strong> taxonomy, COG/GO and UniProt validation (if enabled), unit and range checks for measurement columns</li>
+          </ul>
         </div>
 
         <div class="report-card">
@@ -163,35 +177,92 @@
             <span class="report-number">3</span>
             <h4>Multivariate Statistics</h4>
           </div>
-          <p>
-            Cross-column visualizations revealing dataset-wide patterns.
-            Always produced: a combined correlation heatmap (Pearson,
-            Cramér's V, η²), individual Pearson / Cramér's V / η² heatmaps,
-            top pairwise associations, missing-value matrix, missing-value
-            bar chart, box plots, scatter matrix, and Little's MCAR test
-            result. When a target column is provided, additional plots are
-            added: a balance plot, feature–target correlation chart, mutual
-            information ranking, and per-feature relationship plots.
-          </p>
+          <p>Patterns across columns.</p>
+          <ul class="card-list">
+            <li>Combined association heatmap (Pearson, Cramér's V, η²) plus each measure individually, and the strongest pairwise associations</li>
+            <li>Missing-value matrix, missing-value bar chart and Little's MCAR test</li>
+            <li>Box plots and scatter matrix for numeric columns</li>
+            <li>With a target column: balance plot, feature–target correlation, mutual information ranking and relationship plots</li>
+          </ul>
         </div>
       </div>
     </section>
 
+    <!-- ── Results & Files ───────────────────────────────────────────────── -->
+    <section id="results" class="guide-section">
+      <h3>Results &amp; Files</h3>
+      <p class="section-intro">
+        After submitting, you are taken to the job page. It refreshes automatically while the job is queued
+        or running, and the report tabs appear once it has succeeded.
+      </p>
+
+      <div class="table-wrapper">
+        <table class="param-table">
+          <thead>
+          <tr>
+            <th>Where</th>
+            <th>What you find there</th>
+          </tr>
+          </thead>
+          <tbody>
+          <tr>
+            <td>Details tab</td>
+            <td>Status, the parameters you chose, duration, the list of result files and the <strong>Download ZIP</strong> button.</td>
+          </tr>
+          <tr>
+            <td>Report tabs</td>
+            <td>Analysis Overview, Column Analysis and Multivariate Statistics, shown directly in the browser.</td>
+          </tr>
+          <tr>
+            <td>Log tab</td>
+            <td>The full run log with highlighted steps, warnings and quality checks — the first place to look if a job failed.</td>
+          </tr>
+          <tr>
+            <td>ZIP download</td>
+            <td>
+              The complete output folder: the HTML report pages (open <code>index.html</code> offline),
+              <code>results.json</code> with all computed results in machine-readable form, the static
+              assets and the job log.
+            </td>
+          </tr>
+          <tr>
+            <td>Jobs page</td>
+            <td>All jobs you submitted <strong>from this browser</strong>. The list is stored locally, so jobs from another browser or device do not appear there.</td>
+          </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="notes">
+        <p>
+          <strong>Keep your results:</strong> results are deleted automatically after a retention period.
+          Download the ZIP if you need them later.
+        </p>
+        <p>
+          <strong>Programmatic access:</strong> all functions are available via the REST API — see the
+          <RouterLink to="/docs">API documentation</RouterLink>. Your access token is in the user menu under
+          <em>Show Auth Token</em>.
+        </p>
+      </div>
+    </section>
+
     <!-- ── Example ───────────────────────────────────────────────────────── -->
-    <section id="example" class="guide-section">
+    <section id="example" class="guide-section section-alt">
       <h3>Example</h3>
       <p class="section-intro">
-        The following example runs BioProfileKit on a protein dataset with
-        COG functional annotation and taxonomy validation enabled.
+        A protein dataset with the columns <code>protein_id</code>, <code>organism</code>, <code>cog_id</code>,
+        <code>sequence</code> and <code>localization</code>, profiled with taxonomy, COG and Swiss-Prot validation,
+        using the subcellular localization as target column.
       </p>
 
       <div class="example-block">
         <div class="example-label">CLI</div>
         <pre><code>bioprofilekit \
   -i proteins.tsv \
-  -f cog \
   -t \
-  -tc sequence \
+  -f cog \
+  -u swissprot \
+  -tc localization \
   -k 3 \
   -n 20</code></pre>
       </div>
@@ -204,23 +275,27 @@
             <span class="web-step-value"><code>proteins.tsv</code></span>
           </div>
           <div class="web-step">
+            <span class="web-step-field">Taxonomy Analysis</span>
+            <span class="web-step-value"><code>On</code></span>
+          </div>
+          <div class="web-step">
             <span class="web-step-field">Functional Analysis</span>
             <span class="web-step-value"><code>COG</code></span>
           </div>
           <div class="web-step">
-            <span class="web-step-field">Taxonomy</span>
-            <span class="web-step-value"><code>Enabled</code></span>
+            <span class="web-step-field">UniProt Validation</span>
+            <span class="web-step-value"><code>Swiss-Prot</code></span>
           </div>
           <div class="web-step">
             <span class="web-step-field">Target Column</span>
-            <span class="web-step-value"><code>sequence</code></span>
+            <span class="web-step-value"><code>localization</code></span>
           </div>
           <div class="web-step">
             <span class="web-step-field">K-mer Size</span>
             <span class="web-step-value"><code>3</code></span>
           </div>
           <div class="web-step">
-            <span class="web-step-field">Top N</span>
+            <span class="web-step-field">Top N Entries</span>
             <span class="web-step-value"><code>20</code></span>
           </div>
         </div>
@@ -230,24 +305,24 @@
         <h4>What this produces</h4>
         <ul>
           <li>
-            <strong>Analysis Overview</strong> — dataset-level statistics,
-            duplicate table, and quality assessment report.
+            <strong>Analysis Overview</strong> — dataset statistics, duplicates, the detected column kinds
+            and the quality assessment.
           </li>
           <li>
-            <strong>Column Analysis</strong> — per-column breakdowns including
-            protein sequence features (composition, k-mer frequencies, WebLogo),
-            COG annotation badges on taxonomy columns, and top-N value counts
-            for categorical columns.
+            <strong>Column Analysis</strong> — protein sequence features for <code>sequence</code>
+            (composition, k-mers, physicochemical properties, sequence logo), taxonomy validation and lineage
+            for <code>organism</code>, COG category charts for <code>cog_id</code>, UniProt accession
+            matches for <code>protein_id</code> (if it holds UniProt accessions), and value counts for
+            <code>localization</code>.
           </li>
           <li>
-            <strong>Multivariate Statistics</strong> — full correlation suite
-            (Pearson, Cramér's V, η²), missing-value matrix, scatter matrix,
-            box plots, and — because a target column is provided — balance
-            plot, feature–target correlations, and mutual information plots.
+            <strong>Multivariate Statistics</strong> — association heatmaps, missing-value analysis, and —
+            because a target column is set — the class balance of <code>localization</code> plus
+            feature–target correlations and mutual information.
           </li>
           <li>
-            <strong>Output directory</strong> — a ZIP archive containing the
-            HTML report and all static assets, ready to share or archive.
+            <strong>ZIP download</strong> — the HTML report, <code>results.json</code> and the job log,
+            ready to archive or share.
           </li>
         </ul>
       </div>
@@ -458,6 +533,52 @@
   font-size: 0.93rem;
   line-height: 1.65;
   margin: 0;
+}
+
+/* ── Card lists ── */
+.card-list {
+  margin: 0.75rem 0 0;
+  padding-left: 1.1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.card-list li {
+  color: var(--color-text);
+  opacity: 0.85;
+  font-size: 0.9rem;
+  line-height: 1.55;
+}
+
+/* ── Notes under the results table ── */
+.notes {
+  margin-top: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  max-width: 720px;
+}
+
+.notes p {
+  margin: 0;
+  font-size: 0.93rem;
+  line-height: 1.6;
+  color: var(--color-text);
+}
+
+.notes a {
+  color: var(--bpk-pink-primary);
+}
+
+.section-intro code,
+.notes code {
+  font-family: 'Monaco', 'Consolas', monospace;
+  font-size: 0.88rem;
+  color: var(--color-heading);
+  background: var(--color-background-soft);
+  padding: 0.1rem 0.35rem;
+  border-radius: 3px;
 }
 
 /* ── Example ── */
