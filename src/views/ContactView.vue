@@ -3,6 +3,7 @@
 import { ref, onMounted, nextTick } from 'vue'
 import { useRoute } from 'vue-router'
 import { track } from '../analytics'
+import cbioLogo from '../assets/cbio-logo-left.svg'
 
 interface TeamMember {
   name: string
@@ -34,17 +35,17 @@ const team: TeamMember[] = [
 ]
 
 // ── Citation ──────────────────────────────────────────────────────────────────
-// Software authors = the team above; S. Diedrich and M. Hansen are joint first
-// authors. TODO: add the Zenodo DOI and the paper reference once they exist.
+// Software authors = the team above plus A. Goesmann;
+// S. Diedrich and M. Hansen are joint first authors. TODO: add the Zenodo DOI and the paper reference once they exist.
 const ZENODO_DOI = null as string | null                       // e.g. '10.5281/zenodo.1234567'
 const PAPER      = null as { text: string; doi: string } | null // e.g. { text: 'Diedrich S, Hansen M, … NAR Genom Bioinform. 2027.', doi: '10.1093/…' }
 
 const CITATION_TEXT =
-    'Diedrich S*, Hansen M*, Hahnfeld J, Knopp F. BioProfileKit (version 0.1) [Software]. ' +
+    'Diedrich S*, Hansen M*, Hahnfeld J, Knopp F, Goesmann A. BioProfileKit (version 0.1) [Software]. ' +
     'Justus Liebig University Giessen; 2026. https://github.com/BioWarlock/BioProfileKit'
 
 const CITATION_BIBTEX = `@software{bioprofilekit,
-  author  = {Diedrich, Sonja and Hansen, Maria and Hahnfeld, Julian and Knopp, Felix},
+  author  = {Diedrich, Sonja and Hansen, Maria and Hahnfeld, Julian and Knopp, Felix and Goesmann, Alexander},
   title   = {BioProfileKit},
   version = {0.1},
   year    = {2026},
@@ -142,6 +143,14 @@ onMounted(async () => {
             </a>
             (German Network for Bioinformatics Infrastructure).
           </p>
+          <a
+              href="https://computational.bio.uni-giessen.de"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="group-logo-link"
+          >
+            <img :src="cbioLogo" alt="computational.bio — research group website" class="group-logo" />
+          </a>
         </section>
 
         <!-- How to cite -->
@@ -323,6 +332,17 @@ onMounted(async () => {
 .mail-link:hover {
   background: rgba(147, 34, 99, 0.1);
   border-color: var(--color-primary);
+}
+
+/* ── Group logo ── */
+.group-logo-link {
+  display: inline-block;
+}
+
+.group-logo {
+  display: block;
+  width: 200px;
+  height: auto;
 }
 
 /* ── Team ── */

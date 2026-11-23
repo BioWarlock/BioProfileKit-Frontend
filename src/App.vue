@@ -4,6 +4,7 @@ import { RouterLink, RouterView, useRoute } from 'vue-router'
 import auth from './auth'
 import TokenModal from './components/TokenModal.vue'
 import { track, trackLoginStarted } from './analytics'
+import cbioLogo from './assets/cbio-logo-centered.svg'
 
 const route = useRoute()
 const mobileMenuOpen = ref(false)
@@ -137,6 +138,14 @@ const handleLogout = () => { closeUserMenu(); auth.logout() }
     </main>
 
     <footer class="global-footer">
+      <a
+          href="https://computational.bio.uni-giessen.de"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="footer-logo-link"
+      >
+        <img :src="cbioLogo" alt="computational.bio — research group website" class="footer-logo" />
+      </a>
       <p>&copy; {{ new Date().getFullYear() }} BioProfileKit. Built for the bioinformatics research community.<br>
         Developed at the
         <a href="https://www.uni-giessen.de" target="_blank" rel="noopener noreferrer">
@@ -413,6 +422,17 @@ const handleLogout = () => { closeUserMenu(); auth.logout() }
   color: var(--color-text);
   opacity: 0.7;
   font-size: 0.9rem;
+}
+
+.footer-logo-link {
+  display: inline-block;
+  margin-bottom: 1rem;
+}
+
+.footer-logo {
+  display: block;
+  width: 160px;
+  height: auto;
 }
 
 .global-footer p {
