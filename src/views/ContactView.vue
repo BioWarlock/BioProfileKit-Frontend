@@ -4,6 +4,12 @@ import { ref, onMounted, nextTick } from 'vue'
 import { useRoute } from 'vue-router'
 import { track } from '../analytics'
 import cbioLogo from '../assets/cbio-logo-left.svg'
+import denbiLogo from '../assets/denbi-logo.png'
+import denbiLogo2x from '../assets/denbi-logo@2x.png'
+import denbiLogo3x from '../assets/denbi-logo@3x.png'
+
+// de.NBI user survey — participation is mandatory per §3.4 of the de.NBI/ELIXIR-DE service guidelines.
+const DENBI_SURVEY_URL = 'https://www.surveymonkey.de/r/denbi-service?sc=bigi&tool=bioprofilekit'
 
 interface TeamMember {
   name: string
@@ -192,6 +198,46 @@ onMounted(async () => {
           </p>
         </section>
 
+        <!-- Feedback / de.NBI User Survey -->
+        <section id="feedback" class="contact-section">
+          <h3>Feedback / de.NBI User Survey</h3>
+          <div class="survey-block">
+            <a
+                href="https://www.denbi.de"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="survey-logo-link"
+            >
+              <img
+                  :src="denbiLogo"
+                  :srcset="`${denbiLogo} 1x, ${denbiLogo2x} 2x, ${denbiLogo3x} 3x`"
+                  alt="de.NBI — German Network for Bioinformatics Infrastructure"
+                  class="survey-logo"
+              />
+            </a>
+            <div class="survey-body">
+              <p>
+                BioProfileKit is a service of de.NBI, the German Network for Bioinformatics
+                Infrastructure. Your feedback helps us improve BioProfileKit and secures
+                continued funding for the de.NBI service portfolio. Please take a few
+                minutes to fill in the de.NBI user survey.
+              </p>
+              <a
+                  :href="DENBI_SURVEY_URL"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="contact-link mail-link"
+                  @click="track('Survey Opened')"
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+                </svg>
+                Take the de.NBI user survey
+              </a>
+            </div>
+          </div>
+        </section>
+
       </div>
 
       <!-- ── Right column: Team ── -->
@@ -343,6 +389,35 @@ onMounted(async () => {
   display: block;
   width: 200px;
   height: auto;
+}
+
+/* ── de.NBI survey ── */
+.survey-block {
+  display: flex;
+  gap: 1.5rem;
+  align-items: flex-start;
+}
+
+.survey-logo-link {
+  flex-shrink: 0;
+}
+
+.survey-logo {
+  display: block;
+  width: 240px;
+  height: auto;
+}
+
+.survey-body {
+  flex: 1;
+  min-width: 0;
+}
+
+@media (max-width: 600px) {
+  .survey-block {
+    flex-direction: column;
+    gap: 1rem;
+  }
 }
 
 /* ── Team ── */
