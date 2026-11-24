@@ -84,6 +84,9 @@ export interface Events {
     // Help & guide
     'Help Opened':        { topic: HelpTopic }
     'Citation Copied':    NoProps
+
+    // Feedback
+    'Survey Opened':      NoProps
 }
 
 // Events that are system outcomes rather than user actions — they must not

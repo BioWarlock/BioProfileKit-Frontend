@@ -384,6 +384,7 @@ onMounted(async () => {
 /* ── Group logo ── */
 .group-logo-link {
   display: inline-block;
+  margin-bottom: 1rem;
 }
 
 .group-logo {
