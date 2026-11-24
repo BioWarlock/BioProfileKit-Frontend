@@ -4,7 +4,7 @@ import { RouterLink, RouterView, useRoute } from 'vue-router'
 import auth from './auth'
 import TokenModal from './components/TokenModal.vue'
 import { track, trackLoginStarted } from './analytics'
-import cbioLogo from './assets/cbio-logo-centered.svg'
+import cbioIcon from './assets/cbio-logo-icon.svg'
 
 const route = useRoute()
 const mobileMenuOpen = ref(false)
@@ -138,19 +138,19 @@ const handleLogout = () => { closeUserMenu(); auth.logout() }
     </main>
 
     <footer class="global-footer">
-      <a
-          href="https://computational.bio.uni-giessen.de"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="footer-logo-link"
-      >
-        <img :src="cbioLogo" alt="computational.bio — research group website" class="footer-logo" />
-      </a>
       <p>&copy; {{ new Date().getFullYear() }} BioProfileKit. Built for the bioinformatics research community.<br>
-        Developed at the
+        Developed by
+        <a
+            href="https://computational.bio.uni-giessen.de"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="footer-group"
+        >
+          <img :src="cbioIcon" alt="" class="footer-group-icon" />computational.bio
+        </a>
+        at the
         <a href="https://www.uni-giessen.de" target="_blank" rel="noopener noreferrer">
-          Justus Liebig University Giessen (JLU)
-        </a>,
+          Justus Liebig University Giessen (JLU)</a>,
         hosted on
         <a href="https://www.denbi.de" target="_blank" rel="noopener noreferrer">
           de.NBI
@@ -424,15 +424,15 @@ const handleLogout = () => { closeUserMenu(); auth.logout() }
   font-size: 0.9rem;
 }
 
-.footer-logo-link {
-  display: inline-block;
-  margin-bottom: 1rem;
+.footer-group {
+  white-space: nowrap;
 }
 
-.footer-logo {
-  display: block;
-  width: 160px;
-  height: auto;
+.footer-group-icon {
+  height: 1.2em;
+  width: auto;
+  margin-right: 0.3em;
+  vertical-align: -0.25em;
 }
 
 .global-footer p {
