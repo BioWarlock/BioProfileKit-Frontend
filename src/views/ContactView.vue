@@ -42,22 +42,28 @@ const team: TeamMember[] = [
 
 // ── Citation ──────────────────────────────────────────────────────────────────
 // Software authors = the team above plus A. Goesmann (group leader, last author);
-// S. Diedrich and M. Hansen are joint first authors. TODO: add the Zenodo DOI and the paper reference once they exist.
-const ZENODO_DOI = null as string | null                       // e.g. '10.5281/zenodo.1234567'
-const PAPER      = null as { text: string; doi: string } | null // e.g. { text: 'Diedrich S, Hansen M, … NAR Genom Bioinform. 2027.', doi: '10.1093/…' }
+// S. Diedrich and M. Hansen are joint first authors. Keep in sync with CITATION.cff.
+// ZENODO_DOI is the concept DOI (resolves to the latest version), not a version DOI.
+// TODO: add the paper reference once it exists.
+const ZENODO_DOI       = '10.5281/zenodo.24836212'
+const SOFTWARE_VERSION = '1.0.2'
+const SOFTWARE_TITLE   = 'BioProfileKit: Data-quality profiling for bioinformatics tabular data'
+const PAPER = null as { text: string; doi: string } | null // e.g. { text: 'Diedrich S, Hansen M, … NAR Genom Bioinform. 2027.', doi: '10.1093/…' }
 
 const CITATION_TEXT =
-    'Diedrich S*, Hansen M*, Hahnfeld J, Knopp F, Goesmann A. BioProfileKit (version 0.1) [Software]. ' +
-    'Justus Liebig University Giessen; 2026. https://github.com/BioWarlock/BioProfileKit'
+    `Diedrich S*, Hansen M*, Hahnfeld JM, Knopp F, Goesmann A. ${SOFTWARE_TITLE} ` +
+    `(version ${SOFTWARE_VERSION}) [Software]. Zenodo; 2026.`
 
 const CITATION_BIBTEX = `@software{bioprofilekit,
-  author  = {Diedrich, Sonja and Hansen, Maria and Hahnfeld, Julian and Knopp, Felix and Goesmann, Alexander},
-  title   = {BioProfileKit},
-  version = {0.1},
-  year    = {2026},
-  url     = {https://github.com/BioWarlock/BioProfileKit},
-  license = {MIT},
-  note    = {S. Diedrich and M. Hansen contributed equally}
+  author    = {Diedrich, Sonja and Hansen, Maria and Hahnfeld, Julian M. and Knopp, Felix and Goesmann, Alexander},
+  title     = {{${SOFTWARE_TITLE}}},
+  version   = {${SOFTWARE_VERSION}},
+  year      = {2026},
+  publisher = {Zenodo},
+  doi       = {${ZENODO_DOI}},
+  url       = {https://doi.org/${ZENODO_DOI}},
+  license   = {MIT},
+  note      = {S. Diedrich and M. Hansen contributed equally}
 }`
 
 const copied = ref(false)
@@ -179,9 +185,7 @@ onMounted(async () => {
             <div class="cite-label">Software</div>
             <p class="cite-text">
               {{ CITATION_TEXT }}
-              <template v-if="ZENODO_DOI">
-                <a :href="`https://doi.org/${ZENODO_DOI}`" target="_blank" rel="noopener noreferrer">doi:{{ ZENODO_DOI }}</a>
-              </template>
+              <a :href="`https://doi.org/${ZENODO_DOI}`" target="_blank" rel="noopener noreferrer">doi:{{ ZENODO_DOI }}</a>
               <span class="cite-footnote">* These authors contributed equally.</span>
             </p>
             <div class="cite-bibtex">
@@ -189,6 +193,13 @@ onMounted(async () => {
               <button type="button" class="copy-btn" @click="copyCitation">{{ copied ? 'Copied' : 'Copy BibTeX' }}</button>
             </div>
           </div>
+
+          <p class="cite-note">
+            The DOI always resolves to the latest release; each version also has its own DOI on
+            <a :href="`https://doi.org/${ZENODO_DOI}`" target="_blank" rel="noopener noreferrer">Zenodo</a>.
+            Citation metadata is also available via the <code>CITATION.cff</code> in the
+            <a href="https://github.com/BioWarlock/BioProfileKit" target="_blank" rel="noopener noreferrer">GitHub repository</a>.
+          </p>
 
           <p class="cite-note">
             If you used the database checks, please also cite the resources behind them:
@@ -577,7 +588,11 @@ onMounted(async () => {
 
 .contact-section .cite-note {
   font-size: 0.88rem;
-  margin: 0;
+  margin: 0 0 0.6rem 0;
+}
+
+.contact-section .cite-note:last-child {
+  margin-bottom: 0;
 }
 
 .cite-text a,
