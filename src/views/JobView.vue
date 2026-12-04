@@ -39,9 +39,10 @@ const navigateTo = (tab: Tab) => {
 //    calls pill.addEventListener() — Firefox throws "pill is null" when the
 //    element is gone but the script still runs. Chrome/Safari swallow it.
 //
-// 2. scripts.js: fetchReportHtml() rewrites the src to an absolute URL, but
-//    Firefox won't send auth headers for sub-resource requests from
-//    about:srcdoc. We pre-fetch the file with auth and inline it instead.
+// 2. Report scripts (scripts.js, plotly.min.js, bpk_plot.js): fetchReportHtml()
+//    rewrites their src to absolute API URLs, but the browser won't send auth
+//    headers for sub-resource requests from about:srcdoc (401). We pre-fetch
+//    them with auth and inline them instead.
 //
 // 3. FOUC: handled by the parent — the iframe stays hidden behind a spinner
 //    until its load event fires (stylesheets, CDN scripts and plots done).
@@ -76,7 +77,7 @@ const REPORT_LINK_MAP: Record<string, string> = {
   'general_statistics.html': 'multivariate',
 }
 
-function patchReportHtml(html: string, scriptsJsContent: string | null): string {
+async function patchReportHtml(html: string): Promise<string> {
   const parser = new DOMParser()
   const doc    = parser.parseFromString(html, 'text/html')
 
@@ -89,16 +90,17 @@ function patchReportHtml(html: string, scriptsJsContent: string | null): string 
     if (el.textContent?.includes('cbPill')) el.remove()
   })
 
-  // 2. Replace <script src=".../scripts.js"> with an inline block so Firefox
-  //    doesn't need to make an authenticated sub-resource request from
-  //    about:srcdoc (which it refuses, returning 401).
-  doc.querySelectorAll('script[src]').forEach(el => {
-    if ((el.getAttribute('src') ?? '').includes('scripts.js')) {
-      const inline = doc.createElement('script')
-      inline.textContent = scriptsJsContent ?? ''
-      el.replaceWith(inline)
-    }
-  })
+  // 2. Inline all report scripts (scripts.js, plotly.min.js, bpk_plot.js).
+  //    replaceWith keeps the original order, so Plotly is defined before
+  //    bpk_plot.js and before the plot calls. CDN scripts stay untouched.
+  const scripts = [...doc.querySelectorAll('script[src]')]
+  await Promise.all(scripts.map(async el => {
+    const src = el.getAttribute('src') ?? ''
+    if (!src.startsWith('/api/jobs/')) return
+    const inline = doc.createElement('script')
+    inline.textContent = (await fetchReportAsset(src)) ?? ''
+    el.replaceWith(inline)
+  }))
 
   // 3. Inject link-intercept script (postMessage → parent tab navigation)
   const tabMap = JSON.stringify(REPORT_LINK_MAP)
@@ -122,22 +124,23 @@ function patchReportHtml(html: string, scriptsJsContent: string | null): string 
   return '<!DOCTYPE html>' + doc.documentElement.outerHTML
 }
 
-// Shared cache for inlined scripts.js — fetched once, reused across all tabs.
-// 'failed' sentinel prevents retrying a known-bad fetch on every tab switch.
-const scriptsJsCache = ref<string | null | 'failed'>(null)
+// Report assets are fetched with auth, once per URL (plotly.min.js is ~4.6 MB).
+// They may live in static/ or renders/static/ of the job folder, so the
+// other location is tried if the first one is not found.
+const assetCache = new Map<string, Promise<string | null>>()
 
-const fetchScriptsJs = async (): Promise<string | null> => {
-  if (scriptsJsCache.value === 'failed') return null
-  if (scriptsJsCache.value !== null) return scriptsJsCache.value as string
-  try {
-    const resp = await fetchWithAuth(`/api/jobs/${jobId}/view/static/js/scripts.js`)
-    if (!resp.ok) { scriptsJsCache.value = 'failed'; return null }
-    scriptsJsCache.value = await resp.text()
-    return scriptsJsCache.value
-  } catch {
-    scriptsJsCache.value = 'failed'
-    return null
+function alternateAssetUrl(url: string): string {
+  return url.includes('/view/renders/static/')
+      ? url.replace('/view/renders/static/', '/view/static/')
+      : url.replace('/view/static/', '/view/renders/static/')
+}
+
+function fetchReportAsset(url: string): Promise<string | null> {
+  if (!assetCache.has(url)) {
+    const get = (u: string) => fetchWithAuth(u).then(r => (r.ok ? r.text() : null)).catch(() => null)
+    assetCache.set(url, get(url).then(text => text ?? get(alternateAssetUrl(url))))
   }
+  return assetCache.get(url)!
 }
 
 const loadReport = async (tab: Tab) => {
@@ -151,11 +154,8 @@ const loadReport = async (tab: Tab) => {
   reportError.value   = false
 
   try {
-    const [html, scriptsJs] = await Promise.all([
-      fetchReportHtml(jobId, filename),
-      fetchScriptsJs(),
-    ])
-    reportCache.value[tab] = html !== null ? patchReportHtml(html, scriptsJs) : null
+    const html = await fetchReportHtml(jobId, filename)
+    reportCache.value[tab] = html !== null ? await patchReportHtml(html) : null
     if (html === null) reportError.value = true
     track(html !== null ? 'Report Viewed' : 'Report Load Failed', { tab: tab as ReportTab })
   } finally {
