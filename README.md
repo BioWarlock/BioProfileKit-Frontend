@@ -80,3 +80,17 @@ npm run build
 ## License
 
 Licensed under the MIT license ([LICENSE](LICENSE) or https://opensource.org/licenses/MIT). Unless explicitly stated otherwise, any contribution intentionally submitted for inclusion in BioProfileKit shall be licensed under the same terms.
+
+## Contributing & Support
+
+Bug reports and feature requests for the **web service** (login, upload, job page, report
+display, REST API) are welcome in the [issues of this repository](https://github.com/BioWarlock/BioProfileKit-Frontend/issues/new/choose).
+Problems with **report content** or the **command-line tool** belong in the
+[main repository](https://github.com/BioWarlock/BioProfileKit/issues).
+
+- Questions and ideas: [Discussions](https://github.com/BioWarlock/BioProfileKit-Frontend/discussions)
+- How to contribute: [CONTRIBUTING.md](.github/CONTRIBUTING.md)
+- Security issues: [SECURITY.md](.github/SECURITY.md) — please report privately
+- Help with your own data: bioprofilekit@computational.bio
+
+Please read the [Code of Conduct](.github/CODE_OF_CONDUCT.md) before participating.

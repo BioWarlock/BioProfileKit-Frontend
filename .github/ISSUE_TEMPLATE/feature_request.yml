@@ -1,0 +1,67 @@
+name: Feature request (web service)
+description: Suggest an improvement to the web interface or the REST API.
+title: "[Feature]: "
+labels: ["enhancement", "needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Ideas for **new analyses or report content** (e.g. a new statistic, check or plot)
+        belong in the [main repository](https://github.com/BioWarlock/BioProfileKit/issues/new/choose),
+        because the analyses are implemented in the BioProfileKit CLI.
+        For open-ended ideas you would like to discuss first, use
+        [Discussions](https://github.com/BioWarlock/BioProfileKit-Frontend/discussions/categories/ideas).
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before you submit
+      options:
+        - label: I searched the [existing issues](https://github.com/BioWarlock/BioProfileKit-Frontend/issues?q=is%3Aissue) and did not find this request.
+          required: true
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Job submission
+        - Job page / report display
+        - Jobs list
+        - Guide and documentation pages
+        - REST API
+        - Accessibility
+        - Other
+    validations:
+      required: true
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or use case
+      description: What are you trying to do, and what makes it hard today?
+      placeholder: "When I submit many files, I have to ..."
+    validations:
+      required: true
+
+  - type: textarea
+    id: solution
+    attributes:
+      label: Proposed solution
+      description: How could the web service support this?
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives or workarounds (optional)
+
+  - type: dropdown
+    id: contribute
+    attributes:
+      label: Would you like to work on this?
+      options:
+        - "No"
+        - "Yes, I would open a pull request"
+        - "Maybe, with some guidance"

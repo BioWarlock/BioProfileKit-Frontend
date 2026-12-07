@@ -1,0 +1,14 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report content or command-line tool (BioProfileKit CLI)
+    url: https://github.com/BioWarlock/BioProfileKit/issues/new/choose
+    about: Wrong statistics, missing plots, validation results, installation via pip. These belong to the main repository.
+  - name: Question or idea
+    url: https://github.com/BioWarlock/BioProfileKit-Frontend/discussions
+    about: Ask how to use the web service, or discuss an idea before opening an issue.
+  - name: Security vulnerability
+    url: https://github.com/BioWarlock/BioProfileKit-Frontend/security/advisories/new
+    about: Please report security issues privately, never in a public issue.
+  - name: Help with your own data
+    url: https://bioprofilekit.computational.bio/contact
+    about: For questions involving confidential data or a specific job, contact us by e-mail.

@@ -1,0 +1,121 @@
+name: Bug report (web service)
+description: Something in the BioProfileKit web service does not work as expected.
+title: "[Bug]: "
+labels: ["bug", "needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report a problem with the **BioProfileKit web service**
+        ([bioprofilekit.computational.bio](https://bioprofilekit.computational.bio)).
+
+        **Wrong place?** If the problem is in the *content* of a report (wrong statistic, missing
+        plot, failed validation) or in the command-line tool, please report it in the
+        [main repository](https://github.com/BioWarlock/BioProfileKit/issues/new/choose) instead.
+        If you are unsure, open it here; we will move it.
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before you submit
+      options:
+        - label: I searched the [existing issues](https://github.com/BioWarlock/BioProfileKit-Frontend/issues?q=is%3Aissue) and did not find this problem.
+          required: true
+        - label: This issue does not contain confidential data, personal data, or access tokens.
+          required: true
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      description: Where did the problem occur?
+      options:
+        - Login / authentication
+        - File upload / job submission
+        - Job page (status, details, file tree)
+        - Report tabs (display in the browser)
+        - Log tab
+        - ZIP download
+        - Jobs list
+        - Guide, Contact or legal pages
+        - REST API
+        - Other
+    validations:
+      required: true
+
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: Describe the problem. Include the exact error message if one was shown.
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Go to "Submit Job"
+        2. Upload a .tsv file with ...
+        3. Enable "Taxonomy Analysis"
+        4. ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behaviour
+    validations:
+      required: true
+
+  - type: input
+    id: job-id
+    attributes:
+      label: Job ID (optional)
+      description: |
+        Shown on the job page. It helps us find the run in the server logs.
+        If your data is confidential, leave this empty and e-mail the job ID to
+        bioprofilekit@computational.bio, mentioning this issue.
+
+  - type: dropdown
+    id: browser
+    attributes:
+      label: Browser
+      options:
+        - Firefox
+        - Chrome / Chromium
+        - Safari
+        - Edge
+        - Other
+    validations:
+      required: true
+
+  - type: input
+    id: browser-version
+    attributes:
+      label: Browser version and operating system
+      placeholder: e.g. Firefox 145, Ubuntu 24.04
+
+  - type: textarea
+    id: input-file
+    attributes:
+      label: Input file
+      description: |
+        Format, approximate size and number of columns. If possible, attach a small
+        **non-confidential** file that reproduces the problem.
+      placeholder: e.g. .csv, 2 MB, 40 columns, one protein sequence column
+
+  - type: textarea
+    id: console
+    attributes:
+      label: Browser console output (optional)
+      description: Open the developer tools (F12), tab "Console", and paste any errors.
+      render: shell
+
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: Screenshots (optional)
+      description: Drag and drop images here.

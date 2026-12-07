@@ -1,0 +1,24 @@
+name: Documentation or text issue
+description: Something in the Guide, FAQ, or other pages is wrong, outdated or unclear.
+title: "[Docs]: "
+labels: ["documentation", "needs-triage"]
+body:
+  - type: input
+    id: page
+    attributes:
+      label: Page
+      description: Link to the page or section, e.g. https://bioprofilekit.computational.bio/guide#param-tax
+    validations:
+      required: true
+
+  - type: textarea
+    id: issue
+    attributes:
+      label: What is wrong or unclear?
+    validations:
+      required: true
+
+  - type: textarea
+    id: suggestion
+    attributes:
+      label: Suggested wording (optional)
