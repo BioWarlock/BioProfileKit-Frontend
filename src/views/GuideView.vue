@@ -472,7 +472,7 @@ onMounted(async () => {
             <li>Your data never leaves your machine</li>
             <li>Additionally reads <code>.parquet</code></li>
             <li>Fits into scripts and pipelines</li>
-            <li>Requires Python 3.13; installed from source</li>
+            <li>Requires Python 3.13 or newer; installed from PyPI with <code>pip</code></li>
             <li>Reference data (taxonomy, GO, COG, UniProt) is downloaded on first use and cached for 30 days</li>
           </ul>
         </div>
@@ -480,13 +480,14 @@ onMounted(async () => {
 
       <div class="example-block install-block">
         <div class="example-label">Install the CLI</div>
-        <pre><code>git clone https://github.com/BioWarlock/BioProfileKit.git
-cd BioProfileKit
-make install
+        <pre><code>pip install BioProfileKit
 
 bioprofilekit -i input.tsv -t</code></pre>
       </div>
       <p class="notes-inline">
+        Prebuilt wheels are available for Linux, macOS and Windows; on other platforms pip builds from source,
+        which needs a C compiler. Package:
+        <a href="https://pypi.org/project/BioProfileKit/" target="_blank" rel="noopener">pypi.org/project/BioProfileKit</a>.
         Source code, issues and documentation:
         <a href="https://github.com/BioWarlock/BioProfileKit" target="_blank" rel="noopener">github.com/BioWarlock/BioProfileKit</a>.
         The reference data cache can be refreshed ahead of time with <code>bioprofiledata --all</code>.

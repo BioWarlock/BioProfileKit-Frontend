@@ -62,25 +62,25 @@ import {RouterLink} from 'vue-router'
     </section>
 
     <!-- How It Works -->
-    <!-- TODO -->
     <section id="how-it-works" class="section section-alt">
       <h3 class="section-title">How It Works</h3>
       <p class="section-intro">
-        Section Intro
+        From upload to report in four steps. Prefer the command line? The CLI is available via
+        <code>pip install BioProfileKit</code> — see the <RouterLink to="/guide#cli-vs-web">Guide</RouterLink>.
       </p>
       <div class="workflow">
         <div class="workflow-step">
           <div class="step-number">1</div>
           <div class="step-content">
             <h4>Upload File</h4>
-            <p>Click to upload a file, or drag and drop a file into the field. Currently accepted file formats: .CSV, .TSV, .JSON, and .parquet.</p>
+            <p>Click to upload a file, or drag and drop a file into the field. Currently accepted file formats: .CSV, .TSV and .JSON (the CLI additionally reads .parquet).</p>
           </div>
         </div>
         <div class="workflow-step">
           <div class="step-number">2</div>
           <div class="step-content">
             <h4>Select Parameters</h4>
-            <p>Choose the required parameter in the interface. Current options include a taxonomy analysis, a functional analysis, specifying a target column, a K-mer size, and top N entries.</p>
+            <p>Choose the required parameter in the interface. Current options include a taxonomy analysis, a functional analysis, UniProt validation, specifying a target column, a K-mer size, and top N entries.</p>
           </div>
         </div>
         <div class="workflow-step">

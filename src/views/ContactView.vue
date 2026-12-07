@@ -46,7 +46,7 @@ const team: TeamMember[] = [
 // ZENODO_DOI is the concept DOI (resolves to the latest version), not a version DOI.
 // TODO: add the paper reference once it exists.
 const ZENODO_DOI       = '10.5281/zenodo.24836212'
-const SOFTWARE_VERSION = '1.0.2'
+const SOFTWARE_VERSION = '1.0.3'
 const SOFTWARE_TITLE   = 'BioProfileKit: Data-quality profiling for bioinformatics tabular data'
 const PAPER = null as { text: string; doi: string } | null // e.g. { text: 'Diedrich S, Hansen M, … NAR Genom Bioinform. 2027.', doi: '10.1093/…' }
 
