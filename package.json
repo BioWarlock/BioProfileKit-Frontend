@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "description": "",
   "private": true,
+  "type": "module",
   "repository": {
     "type": "git",
     "url": "https://github.com/BioWarlock/BioProfileKit-Frontend.git"
