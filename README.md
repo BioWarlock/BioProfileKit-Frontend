@@ -44,13 +44,22 @@ src/
 
 - Node.js (LTS recommended)
 - npm
-- Access to a running BPK backend instance
+- Access to a running BPK backend instance (not needed for `npm run dev:mock`)
 
 ## Setup
 
 ```bash
 npm install
 ```
+
+### Development server
+
+```bash
+npm run dev        # needs a backend on localhost:8000 and Keycloak on kc.localhost:8081
+npm run dev:mock   # no backend, no Keycloak: in-memory mock API and mock login
+```
+
+Mock mode is described in [mock/README.md](mock/README.md).
 
 ### Production build
 
