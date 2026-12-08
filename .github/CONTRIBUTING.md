@@ -36,8 +36,9 @@ token shown under *Show Auth Token* grants access to your account; never paste i
    npm run build
    ```
 
-   Running the frontend locally requires access to a BioProfileKit backend instance and
-   a Keycloak client; see the [README](../README.md).
+   To run the frontend without a backend and Keycloak, use `npm run dev:mock`
+   (see [mock/README.md](../mock/README.md)). Running against a real backend requires
+   a BioProfileKit backend instance and a Keycloak client; see the [README](../README.md).
 4. Keep pull requests focused on one change and fill in the pull request template.
 5. Use [Conventional Commits](https://www.conventionalcommits.org/) for commit messages,
    e.g. `[fix] Keep plots visible after tab switch`.

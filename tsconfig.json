@@ -14,6 +14,11 @@
     "noEmit": true,
     "jsx": "preserve",
 
+    /* Path alias (same as resolve.alias in vite.config.ts) */
+    "paths": {
+      "@/*": ["./src/*"]
+    },
+
     /* Linting */
     "strict": true,
     "noUnusedLocals": true,
