@@ -12,6 +12,7 @@
   },
   "scripts": {
     "dev": "vite --port 8080",
+    "dev:mock": "vite --port 8080 --mode mock",
     "build": "vue-tsc -b && vite build",
     "preview": "vite preview",
     "type-check": "vue-tsc --build --force"
@@ -29,10 +30,11 @@
     "vue-router": "^4.6.3"
   },
   "devDependencies": {
+    "@types/node": "^26.6.11",
     "@vitejs/plugin-vue": "^6.0.2",
     "typescript": "^5.7.2",
     "vite": "^7.2.4",
     "vite-plugin-vue-devtools": "^8.0.5",
-    "vue-tsc": "^2.2.0"
+    "vue-tsc": "^3.4.1"
   }
 }
