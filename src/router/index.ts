@@ -2,6 +2,7 @@ import { createRouter, createWebHistory } from 'vue-router'
 import { watch } from 'vue'
 import HomeView from '@/views/HomeView.vue'
 import GuideView from '@/views/GuideView.vue'
+import MethodsView from '@/views/MethodsView.vue'
 import ContactView from '@/views/ContactView.vue'
 import ImprintView from '@/views/ImprintView.vue'
 import TermsView from '@/views/TermsView.vue'
@@ -25,6 +26,12 @@ const router = createRouter({
             name: 'guide',
             component: GuideView,
             meta: { title: 'Guide - BioProfileKit' }
+        },
+        {
+            path: '/methods',
+            name: 'methods',
+            component: MethodsView,
+            meta: { title: 'Methods - BioProfileKit' }
         },
         {
             path: '/contact',

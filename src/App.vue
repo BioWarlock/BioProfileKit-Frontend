@@ -46,6 +46,7 @@ const handleLogout = () => { closeUserMenu(); auth.logout() }
         <nav class="nav-desktop">
           <RouterLink to="/" :class="{ active: route.name === 'home' }">Home</RouterLink>
           <RouterLink to="/guide" :class="{ active: route.name === 'guide' }">Guide</RouterLink>
+          <RouterLink to="/methods" :class="{ active: route.name === 'methods' }">Methods</RouterLink>
 
           <template v-if="auth.state.isAuthenticated">
             <RouterLink to="/submit" :class="{ active: route.name === 'submit' }">Submit Job</RouterLink>
@@ -114,6 +115,7 @@ const handleLogout = () => { closeUserMenu(); auth.logout() }
       <nav v-if="mobileMenuOpen" class="nav-mobile">
         <RouterLink to="/" @click="closeMobileMenu">Home</RouterLink>
         <RouterLink to="/guide" @click="closeMobileMenu">Guide</RouterLink>
+        <RouterLink to="/methods" @click="closeMobileMenu">Methods</RouterLink>
         <template v-if="auth.state.isAuthenticated">
           <RouterLink to="/submit" @click="closeMobileMenu">Submit Job</RouterLink>
           <RouterLink to="/jobs" @click="closeMobileMenu">Jobs</RouterLink>
