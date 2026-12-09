@@ -12,6 +12,7 @@
     "isolatedModules": true,
     "moduleDetection": "force",
     "noEmit": true,
+    "resolveJsonModule": true,
     "jsx": "preserve",
 
     /* Path alias (same as resolve.alias in vite.config.ts) */

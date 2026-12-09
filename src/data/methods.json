@@ -1,0 +1,1004 @@
+{
+  "categories": [
+    {
+      "id": "dataset",
+      "title": "Dataset overview",
+      "group": "Statistical profile",
+      "intro": "Checks on the table as a whole: its size, missing values, and duplicated rows or columns.",
+      "methods": [
+        {
+          "measure": "Table size",
+          "level": "dataset",
+          "description": "Size of the table",
+          "definition": "n, p",
+          "presentation": "Analysis Overview"
+        },
+        {
+          "measure": "Missing values",
+          "level": "dataset",
+          "description": "How much of the table is absent",
+          "definition": "Σ NaN; Σ NaN /(n·p)·100",
+          "presentation": "Missing-value matrix and per-column bar chart"
+        },
+        {
+          "measure": "Empty rows",
+          "level": "dataset",
+          "description": "Rows carrying no information at all",
+          "definition": "all fields NaN or \"\"",
+          "presentation": "Analysis Overview"
+        },
+        {
+          "measure": "Duplicate rows",
+          "level": "dataset",
+          "description": "Identical records, a leakage risk when splitting",
+          "definition": "count after excluding empty rows",
+          "presentation": "Groups with row indices (up to 25)"
+        },
+        {
+          "measure": "Duplicate columns",
+          "level": "dataset",
+          "description": "Columns with identical content",
+          "definition": "per-column hash, count of duplicates",
+          "presentation": "Analysis Overview"
+        },
+        {
+          "measure": "Column types",
+          "level": "dataset",
+          "description": "How many columns of each detected type",
+          "definition": "per detected type",
+          "presentation": "Analysis Overview"
+        }
+      ]
+    },
+    {
+      "id": "columns",
+      "title": "All columns",
+      "group": "Statistical profile",
+      "intro": "Applied to every column, whatever it contains, to spot empty, constant or identifier-like columns.",
+      "methods": [
+        {
+          "measure": "Density",
+          "level": "univariate",
+          "description": "Share of populated cells",
+          "definition": "100 − missing rate %",
+          "presentation": "Column Analysis"
+        },
+        {
+          "measure": "Distinct values",
+          "level": "univariate",
+          "description": "Number of different values",
+          "definition": "nunique",
+          "presentation": "Column Analysis"
+        },
+        {
+          "measure": "Cardinality ratio",
+          "level": "univariate",
+          "description": "Distinct values relative to rows; near 1 suggests an identifier",
+          "definition": "nunique / n",
+          "presentation": "Column Analysis"
+        },
+        {
+          "measure": "Constancy",
+          "level": "univariate",
+          "description": "Column carries no information",
+          "definition": "nunique = 1",
+          "presentation": "Quality checks"
+        },
+        {
+          "measure": "Quasi-constancy",
+          "level": "univariate",
+          "description": "Near-zero variance; almost all rows share one value",
+          "definition": "top-1 share ≥ 0.95",
+          "presentation": "Quality checks"
+        },
+        {
+          "measure": "Monotonicity",
+          "level": "univariate",
+          "description": "Ordered column, often an index or a time axis",
+          "definition": "monotonically increasing/decreasing",
+          "presentation": "Column Analysis"
+        },
+        {
+          "measure": "Mixed types",
+          "level": "univariate",
+          "description": "Numbers and strings in the same column",
+          "definition": "minority share < 0.125 → reported",
+          "presentation": "Column Analysis"
+        },
+        {
+          "measure": "Suspect values",
+          "level": "univariate",
+          "description": "Sentinels and stray numerics that survive type inference",
+          "definition": "numerics in string column < 0.15; ±inf",
+          "presentation": "Column Analysis"
+        }
+      ]
+    },
+    {
+      "id": "numeric",
+      "title": "Numeric columns",
+      "group": "Statistical profile",
+      "intro": "Location, spread and shape of the distribution, and outlier detection that accounts for skewness.",
+      "methods": [
+        {
+          "measure": "Location",
+          "level": "univariate",
+          "description": "Centre of the distribution",
+          "definition": "min, max, mean, median, mode",
+          "presentation": "Column Analysis"
+        },
+        {
+          "measure": "Dispersion",
+          "level": "univariate",
+          "description": "Spread, with a robust alternative to σ",
+          "definition": "σ; MAD = med(abs(x − med))",
+          "presentation": "Column Analysis"
+        },
+        {
+          "measure": "Coefficient of variation",
+          "level": "univariate",
+          "description": "Relative spread, comparable across scales",
+          "definition": "σ / abs(μ)",
+          "presentation": "Column Analysis"
+        },
+        {
+          "measure": "Quartiles",
+          "level": "univariate",
+          "description": "Shape of the distribution without assuming normality",
+          "definition": "Q1, Q2, Q3",
+          "presentation": "Column Analysis"
+        },
+        {
+          "measure": "Skewness",
+          "level": "univariate",
+          "description": "Asymmetry; drives the choice of fences and transforms",
+          "definition": "Fisher-Pearson, sample-corrected",
+          "presentation": "Column Analysis"
+        },
+        {
+          "measure": "Kurtosis",
+          "level": "univariate",
+          "description": "Tail weight relative to a normal distribution",
+          "definition": "excess kurtosis",
+          "presentation": "Column Analysis"
+        },
+        {
+          "measure": "Zeros, negatives, infinities",
+          "level": "univariate",
+          "description": "Values that break log transforms and some models",
+          "definition": "counts",
+          "presentation": "Column Analysis"
+        },
+        {
+          "measure": "Medcouple (MC)",
+          "level": "univariate",
+          "description": "Robust skewness measure that is not distorted by outliers",
+          "definition": "med over (xi ≤ med ≤ xj) of ((xj−med)−(med−xi))/(xj−xi)",
+          "presentation": "Single value",
+          "references": [
+            {
+              "label": "Brys, Hubert & Struyf 2004, Sect. 4",
+              "title": "A robust measure of skewness",
+              "url": "https://doi.org/10.1198/106186004X12632"
+            }
+          ]
+        },
+        {
+          "measure": "Adjusted IQR fences",
+          "level": "univariate",
+          "description": "Outlier fences widened on the skewed side, so skewness is not read as outliers",
+          "definition": "MC ≥ 0: Q1 − 1.5·e^(−4MC)·IQR, Q3 + 1.5·e^(3MC)·IQR; else −3/+4",
+          "presentation": "Box plot",
+          "references": [
+            {
+              "label": "Hubert & Vandervieren 2008",
+              "title": "An adjusted boxplot for skewed distributions",
+              "url": "https://doi.org/10.1016/j.csda.2007.11.008"
+            }
+          ]
+        },
+        {
+          "measure": "Classical IQR fences",
+          "level": "univariate",
+          "description": "Tukey's fences, shown for comparison",
+          "definition": "Q1 − 1.5·IQR, Q3 + 1.5·IQR",
+          "presentation": "Box plot",
+          "references": [
+            {
+              "label": "Tukey 1977",
+              "title": "Exploratory Data Analysis"
+            }
+          ]
+        },
+        {
+          "measure": "Modified z-score",
+          "level": "univariate",
+          "description": "Median- and MAD-based z-score, robust to the outliers it detects",
+          "definition": "0.6745·(x − med)/MAD, threshold ±3.5",
+          "presentation": "Counts below and above the thresholds",
+          "references": [
+            {
+              "label": "Iglewicz & Hoaglin 1993",
+              "title": "How to Detect and Handle Outliers"
+            }
+          ]
+        },
+        {
+          "measure": "Z-score",
+          "level": "univariate",
+          "description": "Standard deviations from the mean",
+          "definition": "(x − μ)/σ, threshold ±3",
+          "presentation": "Counts below and above the thresholds"
+        },
+        {
+          "measure": "Value frequencies",
+          "level": "univariate",
+          "description": "Most frequent values; exposes encoded placeholders",
+          "definition": "top-20 values, absolute and relative",
+          "presentation": "Histogram (up to 20 bins)"
+        }
+      ]
+    },
+    {
+      "id": "categorical",
+      "title": "Categorical columns",
+      "group": "Statistical profile",
+      "intro": "How values are spread across categories, and which categories are too rare to be useful.",
+      "methods": [
+        {
+          "measure": "Shannon entropy",
+          "level": "univariate",
+          "description": "How evenly the categories are distributed",
+          "definition": "H = −Σ pᵢ·log₂ pᵢ",
+          "presentation": "Column Analysis",
+          "references": [
+            {
+              "label": "Shannon 1948",
+              "title": "A mathematical theory of communication",
+              "url": "https://doi.org/10.1002/j.1538-7305.1948.tb01338.x"
+            }
+          ]
+        },
+        {
+          "measure": "Gini impurity",
+          "level": "univariate",
+          "description": "Probability that two draws differ",
+          "definition": "1 − Σ pᵢ²",
+          "presentation": "Column Analysis",
+          "references": [
+            {
+              "label": "Gini 1912",
+              "title": "Variabilità e mutabilità"
+            }
+          ]
+        },
+        {
+          "measure": "Simpson diversity",
+          "level": "univariate",
+          "description": "Effective number of categories",
+          "definition": "1 / Σ pᵢ²",
+          "presentation": "Column Analysis",
+          "references": [
+            {
+              "label": "Simpson 1949",
+              "title": "Measurement of diversity",
+              "url": "https://doi.org/10.1038/163688a0"
+            }
+          ]
+        },
+        {
+          "measure": "Top-1 coverage",
+          "level": "univariate",
+          "description": "Dominance of the most frequent category",
+          "definition": "max pᵢ",
+          "presentation": "Quality checks"
+        },
+        {
+          "measure": "Top-5 coverage",
+          "level": "univariate",
+          "description": "How much of the column five categories account for",
+          "definition": "Σ of the five largest pᵢ",
+          "presentation": "Column Analysis"
+        },
+        {
+          "measure": "Rare categories",
+          "level": "univariate",
+          "description": "Categories too rare to survive a split",
+          "definition": "count with count ≤ 1 % of total",
+          "presentation": "Column Analysis"
+        },
+        {
+          "measure": "Class imbalance ratio (CIB)",
+          "level": "univariate",
+          "description": "Imbalance between most and least frequent category",
+          "definition": "max(count) / min(count)",
+          "presentation": "Column Analysis"
+        },
+        {
+          "measure": "Effective cardinality",
+          "level": "univariate",
+          "description": "Distinct values as a share of rows",
+          "definition": "nunique / n · 100",
+          "presentation": "Column Analysis"
+        },
+        {
+          "measure": "Category lengths",
+          "level": "univariate",
+          "description": "String length range; flags free text held as a category",
+          "definition": "min, max character length",
+          "presentation": "Column Analysis"
+        }
+      ]
+    },
+    {
+      "id": "relationships",
+      "title": "Relationships & target",
+      "group": "Statistical profile",
+      "intro": "How columns relate to each other and, if a target column is set, to the target.",
+      "requires": {
+        "label": "Target-related measures need a target column",
+        "to": "/guide#param-target"
+      },
+      "methods": [
+        {
+          "measure": "Pearson correlation",
+          "level": "bivariate",
+          "description": "Linear association between two numeric columns",
+          "definition": "r",
+          "presentation": "Heatmap (−1 to 1)",
+          "references": [
+            {
+              "label": "Pearson 1895",
+              "title": "Note on regression and inheritance in the case of two parents",
+              "url": "https://doi.org/10.1098/rspl.1895.0041"
+            }
+          ]
+        },
+        {
+          "measure": "Cramér's V, bias-corrected",
+          "level": "bivariate",
+          "description": "Association between two categorical columns, corrected for the inflation at small n",
+          "definition": "√(φ²corr/min(r̃−1, k̃−1)), φ²corr = max(0, φ² − (r−1)(k−1)/(n−1))",
+          "presentation": "Heatmap (0 to 1)",
+          "references": [
+            {
+              "label": "Cramér 1946",
+              "title": "Mathematical Methods of Statistics"
+            },
+            {
+              "label": "Bergsma 2013",
+              "title": "A bias-correction for Cramér's V and Tschuprow's T",
+              "url": "https://doi.org/10.1016/j.jkss.2012.10.002"
+            }
+          ]
+        },
+        {
+          "measure": "Eta squared (η²)",
+          "level": "bivariate",
+          "description": "Share of numeric variance explained by a categorical grouping",
+          "definition": "SS_between / SS_total",
+          "presentation": "Heatmap",
+          "references": [
+            {
+              "label": "Cohen 1988",
+              "title": "Statistical Power Analysis for the Behavioral Sciences, 2nd ed.",
+              "url": "https://doi.org/10.4324/9780203771587"
+            }
+          ]
+        },
+        {
+          "measure": "Combined association matrix",
+          "level": "multivariate",
+          "description": "One association matrix across mixed column types, method recorded per pair",
+          "definition": "absolute values",
+          "presentation": "Heatmap, plus the method used for each pair"
+        },
+        {
+          "measure": "Strongest associations",
+          "level": "multivariate",
+          "description": "Redundant feature pairs",
+          "definition": "threshold 0.90",
+          "presentation": "Quality checks"
+        },
+        {
+          "measure": "Mutual information",
+          "level": "bivariate",
+          "description": "Non-linear dependence on the target",
+          "definition": "MI(X; Y)",
+          "presentation": "Bar chart and relationship plots",
+          "references": [
+            {
+              "label": "Kraskov et al. 2004",
+              "title": "Estimating mutual information",
+              "url": "https://doi.org/10.1103/PhysRevE.69.066138"
+            },
+            {
+              "label": "Ross 2014",
+              "title": "Mutual information between discrete and continuous data sets",
+              "url": "https://doi.org/10.1371/journal.pone.0087357"
+            }
+          ]
+        },
+        {
+          "measure": "Target leakage",
+          "level": "bivariate",
+          "description": "A feature that all but reproduces the target",
+          "definition": "association ≥ 0.90 warn, ≥ 0.98 fail",
+          "presentation": "Quality checks"
+        },
+        {
+          "measure": "Little's MCAR test",
+          "level": "multivariate",
+          "description": "Whether values are missing completely at random",
+          "status": "planned",
+          "references": [
+            {
+              "label": "Little 1988",
+              "title": "A test of missing completely at random for multivariate data with missing values",
+              "url": "https://doi.org/10.1080/01621459.1988.10478722"
+            }
+          ]
+        },
+        {
+          "measure": "Class balance",
+          "level": "univariate",
+          "description": "Distribution of the target classes",
+          "definition": "counts per class",
+          "presentation": "Histogram"
+        }
+      ]
+    },
+    {
+      "id": "dna-rna",
+      "title": "DNA & RNA sequences",
+      "group": "Biological checks",
+      "intro": "Composition and quality measures for columns detected as nucleotide sequences.",
+      "methods": [
+        {
+          "measure": "Sequence-type detection",
+          "level": "univariate",
+          "description": "Decides whether a string column is DNA, RNA or protein",
+          "definition": "hierarchical regex, match rate ≥ 0.92; protein additionally requires character entropy ≥ 0.5·log₂(k)",
+          "presentation": "Detected type and rows with invalid sequences"
+        },
+        {
+          "measure": "GC content",
+          "level": "univariate",
+          "description": "Base composition; varies by organism and by region",
+          "definition": "(G + C)/L·100",
+          "presentation": "Histogram"
+        },
+        {
+          "measure": "GC skew",
+          "level": "univariate",
+          "description": "Strand asymmetry, informative for replication origin",
+          "definition": "(G − C)/(G + C)",
+          "presentation": "Skew plot",
+          "references": [
+            {
+              "label": "Lobry 1996",
+              "title": "Asymmetric substitution patterns in the two DNA strands of bacteria",
+              "url": "https://doi.org/10.1093/oxfordjournals.molbev.a025626"
+            }
+          ]
+        },
+        {
+          "measure": "AT skew",
+          "level": "univariate",
+          "description": "Strand asymmetry of the complementary pair",
+          "definition": "(A − T)/(A + T)",
+          "presentation": "Skew plot",
+          "references": [
+            {
+              "label": "Lobry 1996",
+              "title": "Asymmetric substitution patterns in the two DNA strands of bacteria",
+              "url": "https://doi.org/10.1093/oxfordjournals.molbev.a025626"
+            }
+          ]
+        },
+        {
+          "measure": "CpG observed/expected",
+          "level": "univariate",
+          "description": "CpG depletion or enrichment relative to expectation",
+          "definition": "(CG/(L−1)) / (f_G·f_C)",
+          "presentation": "Min, max and mean across sequences",
+          "references": [
+            {
+              "label": "Gardiner-Garden & Frommer 1987",
+              "title": "CpG islands in vertebrate genomes",
+              "url": "https://doi.org/10.1016/0022-2836(87)90689-9"
+            }
+          ]
+        },
+        {
+          "measure": "TpA observed/expected",
+          "level": "univariate",
+          "description": "Dinucleotide bias beyond base composition",
+          "definition": "(TA/(L−1)) / (f_T·f_A)",
+          "presentation": "Min, max and mean across sequences",
+          "references": [
+            {
+              "label": "Karlin & Burge 1995",
+              "title": "Dinucleotide relative abundance extremes: a genomic signature",
+              "url": "https://doi.org/10.1016/S0168-9525(00)89076-9"
+            }
+          ]
+        },
+        {
+          "measure": "Ambiguous base ratio",
+          "level": "univariate",
+          "description": "Share of unresolved positions",
+          "definition": "share of [NRY] in L",
+          "presentation": "Histogram (only if present)"
+        },
+        {
+          "measure": "Codon completeness",
+          "level": "univariate",
+          "description": "Whether lengths are multiples of three",
+          "definition": "(L − L mod 3)/L·100",
+          "presentation": "Min, max and mean across sequences"
+        },
+        {
+          "measure": "Normalised Shannon entropy",
+          "level": "univariate",
+          "description": "Low-complexity regions such as homopolymers",
+          "definition": "H/log₂(min(L, k))·100",
+          "presentation": "Min, max and mean across sequences",
+          "references": [
+            {
+              "label": "Shannon 1948",
+              "title": "A mathematical theory of communication",
+              "url": "https://doi.org/10.1002/j.1538-7305.1948.tb01338.x"
+            },
+            {
+              "label": "Wootton & Federhen 1993",
+              "title": "Statistics of local complexity in amino acid sequences and sequence databases",
+              "url": "https://doi.org/10.1016/0097-8485(93)85006-X"
+            }
+          ]
+        },
+        {
+          "measure": "Reverse-complement redundancy",
+          "level": "univariate",
+          "description": "Same sequence stored on either strand, a hidden duplicate",
+          "definition": "1 − abs(canonical set)/abs(set), canonical = min(seq, revcomp)",
+          "presentation": "Quality checks, thresholds 10 % / 30 %"
+        },
+        {
+          "measure": "Nucleotide composition",
+          "level": "univariate",
+          "description": "Per-base counts",
+          "definition": "count per base",
+          "presentation": "Table of the 20 most frequent sequences"
+        },
+        {
+          "measure": "k-mers",
+          "level": "univariate",
+          "description": "Most frequent subsequences",
+          "definition": "top-5 per sequence, k = 3",
+          "presentation": "Plot of the most frequent k-mers"
+        }
+      ]
+    },
+    {
+      "id": "protein",
+      "title": "Protein sequences",
+      "group": "Biological checks",
+      "intro": "Composition and physicochemical properties for columns detected as protein sequences.",
+      "methods": [
+        {
+          "measure": "Ambiguous residue ratio",
+          "level": "univariate",
+          "description": "Share of undetermined residues",
+          "definition": "share of [XJUOBZ] in L",
+          "presentation": "Histogram"
+        },
+        {
+          "measure": "Stop-codon ratio",
+          "level": "univariate",
+          "description": "Translation artefacts; internal stops indicate a wrong reading frame",
+          "definition": "share of sequences containing *",
+          "presentation": "Quality checks, threshold 1 %"
+        },
+        {
+          "measure": "Molecular weight, isoelectric point (pI)",
+          "level": "univariate",
+          "description": "Basic physicochemical properties",
+          "definition": "standard formulas",
+          "presentation": "Table of the 20 most frequent sequences",
+          "references": [
+            {
+              "label": "Bjellqvist et al. 1993 (pI)",
+              "title": "The focusing positions of polypeptides in immobilized pH gradients can be predicted from their amino acid sequences",
+              "url": "https://doi.org/10.1002/elps.11501401163"
+            }
+          ]
+        },
+        {
+          "measure": "Hydrophobicity (GRAVY)",
+          "level": "univariate",
+          "description": "Mean hydropathy; scale-dependent",
+          "definition": "Σ hydropathy / L",
+          "presentation": "Table of the 20 most frequent sequences; min, max and mean",
+          "references": [
+            {
+              "label": "Kyte & Doolittle 1982",
+              "title": "A simple method for displaying the hydropathic character of a protein",
+              "url": "https://doi.org/10.1016/0022-2836(82)90515-0"
+            }
+          ]
+        },
+        {
+          "measure": "Aliphatic index",
+          "level": "univariate",
+          "description": "Thermostability indicator",
+          "definition": "weighted share of A, V, I, L",
+          "presentation": "Table of the 20 most frequent sequences",
+          "references": [
+            {
+              "label": "Ikai 1980",
+              "title": "Thermostability and aliphatic index of globular proteins",
+              "url": "https://doi.org/10.1093/oxfordjournals.jbchem.a133168"
+            }
+          ]
+        },
+        {
+          "measure": "Instability index",
+          "level": "univariate",
+          "description": "Predicted in-vitro stability",
+          "definition": "dipeptide-weighted sum",
+          "presentation": "Table of the 20 most frequent sequences",
+          "references": [
+            {
+              "label": "Guruprasad et al. 1990",
+              "title": "Correlation between stability of a protein and its dipeptide composition",
+              "url": "https://doi.org/10.1093/protein/4.2.155"
+            }
+          ]
+        },
+        {
+          "measure": "Boman index",
+          "level": "univariate",
+          "description": "Potential for protein–protein binding",
+          "definition": "mean solubility value",
+          "presentation": "Table of the 20 most frequent sequences",
+          "references": [
+            {
+              "label": "Boman 2003",
+              "title": "Antibacterial peptides: basic facts and emerging concepts",
+              "url": "https://doi.org/10.1046/j.1365-2796.2003.01228.x"
+            }
+          ]
+        },
+        {
+          "measure": "Aromaticity",
+          "level": "univariate",
+          "description": "Share of aromatic residues",
+          "definition": "(F + W + Y)/L",
+          "presentation": "Table of the 20 most frequent sequences",
+          "references": [
+            {
+              "label": "Lobry & Gautier 1994",
+              "title": "Hydrophobicity, expressivity and aromaticity are the major trends of amino-acid usage in 999 Escherichia coli chromosome-encoded genes",
+              "url": "https://doi.org/10.1093/nar/22.15.3174"
+            }
+          ]
+        },
+        {
+          "measure": "Cysteine count, disorder propensity",
+          "level": "univariate",
+          "description": "Disulfide potential; intrinsically disordered regions",
+          "definition": "standard scales",
+          "presentation": "Min, max and mean across sequences",
+          "references": [
+            {
+              "label": "see package documentation",
+              "title": "peptides.py documentation",
+              "url": "https://peptides.readthedocs.io/"
+            }
+          ]
+        },
+        {
+          "measure": "Amino-acid group distribution",
+          "level": "univariate",
+          "description": "Composition by physicochemical class",
+          "definition": "share per group",
+          "presentation": "Bar chart"
+        },
+        {
+          "measure": "Sequence logo",
+          "level": "univariate",
+          "description": "Position-wise conservation",
+          "definition": "letter height by information content",
+          "presentation": "Sequence logo",
+          "references": [
+            {
+              "label": "Schneider & Stephens 1990",
+              "title": "Sequence logos: a new way to display consensus sequences",
+              "url": "https://doi.org/10.1093/nar/18.20.6097"
+            },
+            {
+              "label": "Crooks et al. 2004",
+              "title": "WebLogo: a sequence logo generator",
+              "url": "https://doi.org/10.1101/gr.849004"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "taxonomy",
+      "title": "Taxonomy",
+      "group": "Biological checks",
+      "intro": "Taxon IDs and names checked against NCBI Taxonomy, including outdated names and mixed ranks.",
+      "requires": {
+        "label": "Requires the Taxonomy Analysis option",
+        "to": "/guide#param-tax"
+      },
+      "methods": [
+        {
+          "measure": "Taxon ID validity",
+          "level": "univariate",
+          "description": "Whether identifiers resolve against NCBI Taxonomy",
+          "definition": "match rate > 0.9; invalid returned as set",
+          "presentation": "Column Analysis",
+          "references": [
+            {
+              "label": "Schoch et al. 2020",
+              "title": "NCBI Taxonomy: a comprehensive update on curation, resources and tools",
+              "url": "https://doi.org/10.1093/database/baaa062"
+            }
+          ]
+        },
+        {
+          "measure": "Name validity",
+          "level": "univariate",
+          "description": "Whether names resolve, tolerating trailing qualifiers",
+          "definition": "match rate > 0.8, fallback after stripping parentheses",
+          "presentation": "Column Analysis",
+          "references": [
+            {
+              "label": "Schoch et al. 2020",
+              "title": "NCBI Taxonomy: a comprehensive update on curation, resources and tools",
+              "url": "https://doi.org/10.1093/database/baaa062"
+            }
+          ]
+        },
+        {
+          "measure": "Outdated names",
+          "level": "univariate",
+          "description": "Synonyms superseded by a current scientific name",
+          "definition": "name ≠ scientific_name → mapping old → current",
+          "presentation": "Table mapping old to current names",
+          "references": [
+            {
+              "label": "Schoch et al. 2020",
+              "title": "NCBI Taxonomy: a comprehensive update on curation, resources and tools",
+              "url": "https://doi.org/10.1093/database/baaa062"
+            }
+          ]
+        },
+        {
+          "measure": "Rank distribution and mixing",
+          "level": "univariate",
+          "description": "Whether one column mixes several taxonomic ranks",
+          "definition": "relative frequency per rank; mixed if ≥ 2 ranks above 5 %",
+          "presentation": "Column Analysis"
+        },
+        {
+          "measure": "Lineage",
+          "level": "univariate",
+          "description": "Full path from domain to species",
+          "definition": "recursive over parent_tax_id",
+          "presentation": "Sunburst chart",
+          "references": [
+            {
+              "label": "Schoch et al. 2020",
+              "title": "NCBI Taxonomy: a comprehensive update on curation, resources and tools",
+              "url": "https://doi.org/10.1093/database/baaa062"
+            }
+          ]
+        },
+        {
+          "measure": "Name formatting",
+          "level": "univariate",
+          "description": "Formatting problems in names",
+          "definition": "capitalisation, strain information, invalid characters",
+          "presentation": "Column Analysis"
+        }
+      ]
+    },
+    {
+      "id": "uniprot",
+      "title": "UniProt identifiers",
+      "group": "Biological checks",
+      "intro": "Detects which kind of protein identifier a column holds and checks it against UniProt.",
+      "requires": {
+        "label": "Requires the UniProt Validation option",
+        "to": "/guide#param-uniprot"
+      },
+      "methods": [
+        {
+          "measure": "Identifier detection",
+          "level": "univariate",
+          "description": "Which identifier type a column holds, and whether it resolves",
+          "definition": "match rate > 0.8, evaluated in this order",
+          "presentation": "Column Analysis",
+          "references": [
+            {
+              "label": "UniProt Consortium 2023",
+              "title": "UniProt: the Universal Protein Knowledgebase in 2023",
+              "url": "https://doi.org/10.1093/nar/gkac1052"
+            }
+          ]
+        },
+        {
+          "measure": "Outdated protein names",
+          "level": "univariate",
+          "description": "Alternative or short names superseded by the primary name",
+          "definition": "variant → primary name via alt_names, short_names",
+          "presentation": "Table mapping old to current names",
+          "references": [
+            {
+              "label": "UniProt Consortium 2023",
+              "title": "UniProt: the Universal Protein Knowledgebase in 2023",
+              "url": "https://doi.org/10.1093/nar/gkac1052"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "annotation",
+      "title": "Functional annotation",
+      "group": "Biological checks",
+      "intro": "COG and GO identifiers checked against their reference lists.",
+      "requires": {
+        "label": "Requires the Functional Analysis option",
+        "to": "/guide#param-func"
+      },
+      "methods": [
+        {
+          "measure": "COG identifiers",
+          "level": "univariate",
+          "description": "Orthologous-group identifiers and their validity",
+          "definition": "match rate > 0.8 against reference list",
+          "presentation": "Bar chart per COG category",
+          "references": [
+            {
+              "label": "Galperin et al. 2021",
+              "title": "COG database update: focus on microbial diversity, model organisms, and widespread pathogens",
+              "url": "https://doi.org/10.1093/nar/gkaa1018"
+            }
+          ]
+        },
+        {
+          "measure": "GO terms",
+          "level": "univariate",
+          "description": "Gene Ontology terms and their validity",
+          "definition": "match rate > 0.8 against reference list",
+          "presentation": "Bar chart per GO namespace",
+          "references": [
+            {
+              "label": "Ashburner et al. 2000",
+              "title": "Gene Ontology: tool for the unification of biology",
+              "url": "https://doi.org/10.1038/75556"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "units",
+      "title": "Units of measurement",
+      "group": "Biological checks",
+      "intro": "Finds units in column headers and cells, and columns that mix several units.",
+      "methods": [
+        {
+          "measure": "Unit in column title",
+          "level": "univariate",
+          "description": "Unit declared in the header",
+          "definition": "regex on [...]",
+          "presentation": "Column Analysis"
+        },
+        {
+          "measure": "Unit in cell content",
+          "level": "univariate",
+          "description": "Unit stored inside the values",
+          "definition": "prefix-unit regex, match rate > 0.95",
+          "presentation": "Column Analysis"
+        },
+        {
+          "measure": "Mixed units",
+          "level": "univariate",
+          "description": "One column holding more than one unit; statistically invisible",
+          "definition": "abs(unit_counts) > 1",
+          "presentation": "Quality checks"
+        },
+        {
+          "measure": "Value and unit in one field",
+          "level": "univariate",
+          "description": "Number and unit not separated, blocking numeric use",
+          "definition": "number + unit in a single cell",
+          "presentation": "Quality checks"
+        }
+      ]
+    },
+    {
+      "id": "report",
+      "title": "Report rendering",
+      "group": "Report",
+      "intro": "How the report keeps figures readable and the file small. These steps affect display only, never the computed values.",
+      "methods": [
+        {
+          "measure": "Plot transport",
+          "description": "Figures shipped compressed and expanded in the browser, keeping the report file small",
+          "definition": "Plotly JSON → gzip level 9 → Base64",
+          "presentation": "All plots",
+          "references": [
+            {
+              "label": "Plotly Technologies 2015",
+              "title": "Collaborative data science",
+              "url": "https://plot.ly"
+            }
+          ]
+        },
+        {
+          "measure": "Unique plot id",
+          "description": "Collision-free container ids so many figures coexist in one document",
+          "definition": "bpk- + uuid4().hex[:12]",
+          "presentation": "All plots"
+        },
+        {
+          "measure": "dtype compaction",
+          "description": "Smallest exact numeric type, reducing payload without changing values",
+          "definition": "float64 → float32 only if exactly reversible; integral floats → int; smallest integer subtype; bool → uint8",
+          "presentation": "All plots (values unchanged)"
+        },
+        {
+          "measure": "Symmetric log scaling",
+          "description": "Compresses orders of magnitude while keeping zero and negatives, with original tick labels",
+          "definition": "sign(x)·log₁₀(1 + abs(x))",
+          "presentation": "Multivariate box plot",
+          "references": [
+            {
+              "label": "Webber 2013",
+              "title": "A bi-symmetric log transformation for wide-range data",
+              "url": "https://doi.org/10.1088/0957-0233/24/2/027001"
+            }
+          ]
+        },
+        {
+          "measure": "Category cap",
+          "description": "Keeps plots readable at very high cardinality",
+          "definition": "> 1000 categories → rank axis instead of names",
+          "presentation": "Distribution plot"
+        },
+        {
+          "measure": "Top-N cap",
+          "description": "Limits per-column detail to the most frequent entries",
+          "definition": "20 values, 20 sequences, 5 k-mers",
+          "presentation": "Column Analysis"
+        },
+        {
+          "measure": "Bin cap",
+          "description": "Bounds histogram resolution",
+          "definition": "min(nunique, 20)",
+          "presentation": "Histograms"
+        },
+        {
+          "measure": "Label truncation",
+          "description": "Prevents long category names from dominating the axis",
+          "definition": "shortened labels",
+          "presentation": "Distribution plot"
+        },
+        {
+          "measure": "Export resolution",
+          "description": "Publication-ready raster export from the report",
+          "definition": "PNG 1600×1200, scale 4",
+          "presentation": "Download button on every plot"
+        }
+      ]
+    }
+  ]
+}

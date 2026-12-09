@@ -162,6 +162,7 @@ onMounted(async () => {
       <p class="section-intro">
         Every completed job produces an interactive HTML report divided into three sections, each available
         as its own tab on the job page. Biological checks only appear for columns where they apply.
+        How each measure is computed is documented on the <RouterLink to="/methods">Methods</RouterLink> page.
       </p>
 
       <div class="report-cards">
