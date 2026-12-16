@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // No auth required — publicly accessible
 
-const LAST_EDITED = '2026-11-16'
+const LAST_EDITED = '2026-12-16'
 const lastEditedLabel = `Last edited: ${new Date(LAST_EDITED).toLocaleDateString('en-GB', {
   day: '2-digit',
   month: 'long',
@@ -13,7 +13,7 @@ const lastEditedLabel = `Last edited: ${new Date(LAST_EDITED).toLocaleDateString
   <div class="legal-page">
     <div class="page-header">
       <h2>Imprint &amp; Privacy Policy</h2>
-      <p>Legal notice (§ 5 TMG) and data protection information (GDPR / DSGVO).</p>
+      <p>Legal notice (§ 5 DDG) and data protection information (GDPR / DSGVO).</p>
     </div>
 
     <div class="legal-body">
@@ -114,6 +114,9 @@ const lastEditedLabel = `Last edited: ${new Date(LAST_EDITED).toLocaleDateString
           <a href="https://plausible.io" target="_blank" rel="noopener noreferrer">Plausible Analytics</a>,
           an open-source web analytics software. Plausible is operated on servers
           of Justus Liebig University Giessen; no data is transferred to third parties.
+          Analytics requests are first sent to the BioProfileKit web server and
+          forwarded from there to the Plausible instance; they are not logged on
+          the BioProfileKit web server.
         </p>
         <p>
           Plausible does not use cookies and does not store any information on
@@ -127,10 +130,11 @@ const lastEditedLabel = `Last edited: ${new Date(LAST_EDITED).toLocaleDateString
         <p>
           File names, column names, file contents, account data and job
           identifiers are never sent to the analytics service. Your IP address
-          and browser user agent are only used to compute a salted hash that is
-          rotated daily, which allows counting unique visitors per day without
-          identifying you; the IP address itself is not stored. Usage
-          statistics cannot be linked to your user account.
+          and browser user agent are only used to determine your country and to
+          compute a salted hash that is rotated daily, which allows counting
+          unique visitors per day without identifying you; the IP address
+          itself is not stored. Usage statistics cannot be linked to your
+          user account.
         </p>
         <p>
           <!-- TODO: confirm legal basis with the JLU data protection officer -->
