@@ -1,7 +1,7 @@
 # Multi-stage build für optimale Image-Größe
 
 # Stage 1: Build
-FROM node:20-alpine AS builder
+FROM node:24-alpine AS builder
 
 WORKDIR /app
 
@@ -12,7 +12,11 @@ COPY package*.json ./
 RUN npm ci --include=dev
 
 # Copy source code
-COPY .. .
+COPY . .
+
+# Plausible events go through the same-origin proxy in nginx.conf (/stats/event).
+ARG VITE_PLAUSIBLE_ENDPOINT=/stats/event
+ENV VITE_PLAUSIBLE_ENDPOINT=$VITE_PLAUSIBLE_ENDPOINT
 
 # Build production
 RUN npm run build
@@ -23,8 +27,11 @@ FROM nginx:alpine
 # Copy build artifacts from the build stage
 COPY --from=builder /app/dist /usr/share/nginx/html
 
-# Copy custom nginx config
-COPY nginx.conf /etc/nginx/conf.d/default.conf
+# nginx.conf is a template: the entrypoint fills in the DNS resolver from
+# /etc/resolv.conf and writes it to /etc/nginx/conf.d/default.conf.
+COPY nginx.conf /etc/nginx/templates/default.conf.template
+ENV NGINX_ENTRYPOINT_LOCAL_RESOLVERS=1 \
+    NGINX_ENVSUBST_FILTER=^NGINX_
 
 # Expose port 80
 EXPOSE 80
