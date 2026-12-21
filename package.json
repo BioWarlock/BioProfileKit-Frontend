@@ -21,7 +21,7 @@
   "dependencies": {
     "@plausible-analytics/tracker": "^0.4.7",
     "@tailwindcss/vite": "^4.3.5",
-    "@vueuse/core": "^14.1.0",
+    "@vueuse/core": "^15.1.0",
     "keycloak-js": "^26.2.5",
     "lucide-vue-next": "^1.0.0",
     "reka-ui": "^2.12.0",
